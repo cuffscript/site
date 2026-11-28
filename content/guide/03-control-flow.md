@@ -126,6 +126,30 @@ str answer = input("Name? ")
 print("Hello,", answer)
 ```
 
+## Arguments, exit and assert {#args-exit}
+
+Four built-ins, available without `use`, turn a script into a command-line program:
+
+- `args()` is the list of arguments the program was given, as `str`s: `cuffc tool.cuff a b` gives `["a", "b"]`. Each call gives a new list. In this IDE, and anywhere else nothing passes arguments, it is an empty list.
+- `exit(status)` ends the program at once, with a status from 0 to 255 that the shell or another program can test. It is not an error: there is no report, no `or_else` stops it, and tasks that are still waiting do not finish. A status outside 0 to 255, or one that is not a whole number, is {{error.InvalidArgumentValue}}.
+- `assert(condition, message)` raises {{error.AssertionFailed}} when the condition is false. `or_else` catches it like any other error. The message must be a `str`.
+- `print_error(...)` writes what `print` would, to standard error instead of standard output. In the IDE it shows in the console like an error line.
+
+A program that declares a function with one of these names keeps its own.
+
+```cuff
+list given = args()
+print(length(given), "arguments")
+assert(length(given) < 100, "too many arguments")
+print_error("this line goes to standard error")
+exit(0)
+print("never printed")
+```
+
+```output
+0 arguments
+```
+
 ## Working with lists and maps {#collections}
 
 Collections are changed with three statements instead of methods: an assignment, `add` and `remove`. Each of them takes a **place**: a spot that holds a value. A place is a variable name, followed by any number of steps: `[index]` to go into a list or a map, and `.field` to go into an object. For example `inventory`, `grid[2]`, `grid[2][3]`, `player.score` and `team[1].tags[2]` are all places. A slice such as `x[1~2]` and the result of a call such as `f()` are not places.

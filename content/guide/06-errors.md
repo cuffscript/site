@@ -217,7 +217,7 @@ An error code is made of a category and a number. The category tells you which s
 | `E4-xxx` | Runtime (interpreter) | Yes |
 | `E5-xxx` | Modules and libraries (use/from) | Yes |
 | `E6-xxx` | Resource limits (steps, time, memory) | No |
-| `E7-xxx` | Program errors (raised with `fail`) | Yes |
+| `E7-xxx` | Program errors (raised with `fail` or `assert`) | Yes |
 | `E9-xxx` | Internal (engine bug) | No |
 
 If the program itself is wrong (a syntax error, say), the error cannot appear inside code that is already running, so `or_else` does not catch it. Only "correct code running into a bad situation", such as division by zero, a missing file or a bad value, can be recovered with `or_else`. `E6` happens only when the CLI's `--max-steps` or `--timeout` execution budget is exceeded (both are off by default); it is a sign that the program has gone out of control, so `or_else` is deliberately designed not to catch it.

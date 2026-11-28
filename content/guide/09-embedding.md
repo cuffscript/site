@@ -13,7 +13,7 @@ The CuffScript engine is a library, not only a command-line tool. Your own progr
 | Where it runs | Browsers and web workers; Node with a small loader | Any C++17 program | Anywhere you can start a process |
 | Run a program | `mod.cuffRun(source, scriptDir)` | `Engine::execute(...)`, or `engine.run(...)` on an `Engine` | `cuffc file.cuff`, or the source on standard input |
 | Output | A callback, once per printed line | `std::cout` | Standard output |
-| Errors | `{ success, error }` | `Result::error` | Standard error, and a non-zero exit status |
+| Errors and exit | `{ success, error, exited, exitStatus }` | `Outcome::error`, `exited`, `exitStatus` | Standard error and the exit status |
 | Limits on a script | None inside the module: run it in a worker that you can terminate | Step and time budgets, libraries switched off, a root folder | The same, as flags |
 | Programs that arrive in pieces | No: each run starts fresh | Yes: one `Engine` runs piece after piece | No |
 | Call the program's functions, give it functions of your own | No | Yes: `call`, `get`, `set` and `addFunction` | No |
@@ -67,7 +67,7 @@ export function loadCuffScript(config = {}) {
 
 ### Running a program
 
-`mod.cuffRun(source, scriptDir)` parses and runs one whole program and returns `{ success, error }`. `scriptDir` is a folder of the module's virtual file system, which is where `use ... from` looks for other files; pass `"/"` when the program has none. A failing program does not throw: `success` is `false` and `error` holds the finished report, with the line and a mark under the problem, ready to show. The report has no `ERROR:` prefix, so add your own if you want one.
+`mod.cuffRun(source, scriptDir)` parses and runs one whole program and returns `{ success, error, exited, exitStatus }`. `scriptDir` is a folder of the module's virtual file system, which is where `use ... from` looks for other files; pass `"/"` when the program has none. A failing program does not throw: `success` is `false` and `error` holds the finished report, with the line and a mark under the problem, ready to show. The report has no `ERROR:` prefix, so add your own if you want one. A program that called [`exit(status)`](#args-exit) is a success with `exited` set to `true` and the status in `exitStatus`.
 
 ```js
 import { loadCuffScript } from "./node-loader.mjs";
@@ -141,7 +141,7 @@ true
 
 ### The syntax tree and the bytecode
 
-`mod.cuffDump(source)` parses a program without running it and prints the token list and the syntax tree through your `print` callback, the same information as `cuffc --ast`. `mod.cuffBytecode(source, scriptDir)` runs a program like `cuffRun` and also prints, in order with its output, the bytecode that each piece of it is compiled into, as `cuffc --bytecode` does. Both return `{ success, error }`, which makes them useful for editors and other tools that need to understand a program rather than only run it; this site's IDE uses them for **View AST** and **View bytecode**.
+`mod.cuffDump(source)` parses a program without running it and prints the token list and the syntax tree through your `print` callback, the same information as `cuffc --ast`. `mod.cuffBytecode(source, scriptDir)` runs a program like `cuffRun` and also prints, in order with its output, the bytecode that each piece of it is compiled into, as `cuffc --bytecode` does. Both return `{ success, error, exited, exitStatus }`, which makes them useful for editors and other tools that need to understand a program rather than only run it; this site's IDE uses them for **View AST** and **View bytecode**.
 
 ### TypeScript
 
@@ -195,7 +195,7 @@ onmessage = async ({ data }) => {
 
 ### What the JavaScript build cannot do
 
-The module runs every program with the engine's default options. There is no step budget and no time budget, and every library is switched on. A browser cannot open ordinary network connections, so `DLC:network` does not work there, and `DLC:filesystem` only sees the module's own in-memory file system. The memory of the module is capped when it is built, which also bounds what a script can allocate. If you need more control than that, use C++ or the command line, where every one of these is an option. A JavaScript host can still look at the source before it runs it: this site's IDE refuses to run a program that loads `DLC:filesystem`.
+The module runs every program with the engine's default options. There is no step budget and no time budget, and every library is switched on. A program gets no arguments, so `args()` is always an empty list. A browser cannot open ordinary network connections, so `DLC:network` does not work there, and `DLC:filesystem` only sees the module's own in-memory file system. The memory of the module is capped when it is built, which also bounds what a script can allocate. If you need more control than that, use C++ or the command line, where every one of these is an option. A JavaScript host can still look at the source before it runs it: this site's IDE refuses to run a program that loads `DLC:filesystem`.
 
 ## C++ {#embedding-cpp}
 
@@ -257,7 +257,7 @@ Both report failures the same way, and neither throws for a failing script. `scr
 
 ### Results and errors
 
-Every call returns an `Engine::Outcome`: `success` says whether it finished, `error` holds the full report when it did not, and `value` holds what `call` returned (and is `empty` otherwise). The report is the one `cuffc` prints, with the headline, the source line, a mark under the problem, a hint when there is one and, for an error inside a function, the calls that led to it ([Backtraces](#backtraces)), but without the `ERROR:` prefix. The engine never writes it anywhere itself: print it where you want. Format nothing on your own, and every front end stays in step when the report changes. An error of `call` or `set` itself, such as a function that does not exist, has no source line to draw, so its headline has no position and the message follows it. Running out of memory is reported the same way, from memory that the engine set aside for it, and the engine can be used again afterwards.
+Every call returns an `Engine::Outcome`: `success` says whether it finished, `error` holds the full report when it did not, and `value` holds what `call` returned (and is `empty` otherwise). A run or call that ended in [`exit(status)`](#args-exit) is a success with no report: `exited` is set and `exitStatus` holds the status, and the engine can run again afterwards. What the status means is the host's to decide. The report is the one `cuffc` prints, with the headline, the source line, a mark under the problem, a hint when there is one and, for an error inside a function, the calls that led to it ([Backtraces](#backtraces)), but without the `ERROR:` prefix. The engine never writes it anywhere itself: print it where you want. Format nothing on your own, and every front end stays in step when the report changes. An error of `call` or `set` itself, such as a function that does not exist, has no source line to draw, so its headline has no position and the message follows it. Running out of memory is reported the same way, from memory that the engine set aside for it, and the engine can be used again afterwards.
 
 ### Output and input
 
@@ -278,6 +278,7 @@ Every call returns an `Engine::Outcome`: `success` says whether it finished, `er
 | `filesystemEnabled` | Whether `DLC:filesystem` calls are allowed | `true` |
 | `collectCycles` | Whether the engine frees, as a program runs, lists, maps and objects that refer only to each other. Off, they wait for `collectCycles()` or the engine's end | `true` |
 | `hardware` | The parts of the device that `DLC:hardware` reaches, each a function of the host ([below](#embedding-hardware)) | none |
+| `arguments` | What the program's [`args()`](#args-exit) gives, in order (`std::vector<std::string>`, UTF-8). `cuffc` puts there every argument after the script | empty |
 | `onCompiled` | A function that the engine calls with each piece of bytecode as it compiles it, for tools that want to show what a script turns into (`cuffc --bytecode` uses it) | none |
 
 A library that is switched off raises `DLCFeatureUnavailable` ({{error.DLCFeatureUnavailable}}) from every call to it. The two budget errors cannot be caught by `or_else`, so a script cannot swallow them. `engine/EngineOptionsCli.h` has `parseEngineOption`, the function that fills an `Options` from `cuffc`'s command-line flags, so a host can accept the same flags with the same meaning.
@@ -425,7 +426,7 @@ The [C++ API reference]({{site.blobUrl}}/docs/reference/cpp-api.md) lists every 
 
 ## From any other language: run cuffc {#embedding-cli}
 
-A program in Python, Go, Rust or any other language does not need bindings. Start `cuffc` as a child process, give it the source on standard input (`-` or no file name means "read the script from standard input"), and read standard output, standard error and the exit status. A program that ends with an error exits with a non-zero status and writes the report, with an `ERROR:` prefix, to standard error. The limits are flags:
+A program in Python, Go, Rust or any other language does not need bindings. Start `cuffc` as a child process, give it the source on standard input (`-` or no file name means "read the script from standard input"), and read standard output, standard error and the exit status. A program that ends with an error exits with status 1 and writes the report, with an `ERROR:` prefix, to standard error; one that calls `exit(status)` ends with that status. Arguments after the script name (or after `-`) reach the script's `args()`. The limits are flags:
 
 | Flag | Meaning |
 |---|---|

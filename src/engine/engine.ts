@@ -25,7 +25,7 @@ export interface RunCallbacks {
     // in the worker (see stdinChannel.ts) — the run continues, with this and
     // any further input() in it treated as end-of-input.
     onStdinUnavailable?: () => void;
-    onDone?: (result: { success: boolean; error: string; elapsedMs: number }) => void;
+    onDone?: (result: { success: boolean; error: string; exitStatus: number | null; elapsedMs: number }) => void;
     onFatal?: (message: string) => void;
 }
 
@@ -140,6 +140,7 @@ export class CuffEngine {
                 this.callbacks?.onDone?.({
                     success: event.success,
                     error: event.error,
+                    exitStatus: event.exitStatus,
                     elapsedMs: event.elapsedMs,
                 });
                 break;

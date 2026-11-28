@@ -205,11 +205,14 @@ function runProgram(mode: RunMode): void {
                     "Live input isn't available here, so the text in the Standard input tab was used instead.",
                 );
             },
-            onDone: ({ success, error, elapsedMs }) => {
+            onDone: ({ success, error, exitStatus, elapsedMs }) => {
                 setRunningUI(false);
                 consoleView.cancelInput();
                 const time = elapsedMs.toFixed(1);
-                if (success) {
+                if (success && exitStatus !== null) {
+                    runStatus.textContent = `Exited ${exitStatus} (${time}ms)`;
+                    consoleView.status(`Program called exit(${exitStatus}) (${time}ms)`);
+                } else if (success) {
                     runStatus.textContent = `Done (${time}ms)`;
                     consoleView.status(`Run finished (${time}ms)`);
                 } else {

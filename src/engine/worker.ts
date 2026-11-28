@@ -72,7 +72,7 @@ type BytecodeModule = CuffScriptModule & { cuffBytecode?: (source: string, scrip
 
 function runBytecode(mod: CuffScriptModule, source: string, scriptDir: string): RunOutcome {
     const cuffBytecode = (mod as BytecodeModule).cuffBytecode;
-    if (!cuffBytecode) return { success: false, error: "This build of the engine does not export cuffBytecode. Update the cuffscript-wasm package to a version that does." };
+    if (!cuffBytecode) return { success: false, error: "This build of the engine does not export cuffBytecode. Update the cuffscript-wasm package to a version that does.", exited: false, exitStatus: 0 };
     return cuffBytecode.call(mod, source, scriptDir);
 }
 
@@ -140,7 +140,7 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
     if (req.mode !== "ast") {
         const usage = findBlockedDlcUsage(req.files, BLOCKED_DLCS);
         if (usage) {
-            post({ id: req.id, type: "done", success: false, error: formatBlockedError(usage, DLC_UNAVAILABLE_TAG), elapsedMs: 0 });
+            post({ id: req.id, type: "done", success: false, error: formatBlockedError(usage, DLC_UNAVAILABLE_TAG), exitStatus: null, elapsedMs: 0 });
             return;
         }
     }
@@ -165,6 +165,8 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
             type: "done",
             success: outcome.success,
             error: outcome.error,
+            // exit(status) ends the run as a success; the status is passed on so the console can show it.
+            exitStatus: outcome.exited ? outcome.exitStatus : null,
             elapsedMs,
         });
     } catch (err) {

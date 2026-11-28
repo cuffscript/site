@@ -600,6 +600,33 @@ print(total, elapsed >= 0)
 5000050000 true
 ```
 
+## Command-line scripts {#cookbook-cli}
+
+**Read the arguments, check them, and end with a status** (`cuffc count.cuff a b c` runs it with three arguments; in the IDE there are none, so it takes the usage path):
+
+```cuff
+func main() do:
+    list given = args()
+    if length(given) is 0 do:
+        print_error("usage: count WORD...")
+        return 2
+    end
+    loop each str word in given do:
+        assert(word is not "", "a word cannot be empty")
+        print(f"{word}: {length(word)}")
+    end
+    return 0
+end
+number status = main()
+print("status", status)
+```
+
+```output
+status 2
+```
+
+A real script would end with `exit(main())` instead of printing the status, so the shell, a makefile or another program can test it. See [Arguments, exit and assert](#args-exit).
+
 ## Random numbers {#cookbook-random}
 
 **Pick and shuffle** (the numbers differ from run to run; what stays the same is the shape of the result):

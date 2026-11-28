@@ -947,6 +947,17 @@
       "report": "[E7-001] Program Error at line 3, column 9\n  |\n3 |         fail \"not enough money\"\n  |         ^^^^ not enough money\n\n  in withdraw, called from:\n    line 7: print(withdraw(10, 50))"
     },
     {
+      "code": "E7-002",
+      "name": "AssertionFailed",
+      "category": "Program",
+      "meaning": "An `assert` whose condition was false.",
+      "reserved": false,
+      "catchable": true,
+      "detail": "An [`assert`](builtins.md#arguments-exit-and-assert) found its condition false. The message is the one the program gave `assert`, or \"assertion failed\" when it gave none. It is an ordinary error: `or_else` catches it.",
+      "example": "func average(list xs) do:\n    assert(length(xs) > 0, \"average() of no numbers\")\n    number sum = 0\n    loop each number x in xs do:\n        sum = sum + x\n    end\n    return sum / length(xs)\nend\nprint(average([]))",
+      "report": "[E7-002] Program Error at line 2, column 5\n  |\n2 |     assert(length(xs) > 0, \"average() of no numbers\")\n  |     ^^^^^^ average() of no numbers\n\n  in average, called from:\n    line 9: print(average([]))"
+    },
+    {
       "code": "E9-001",
       "name": "InternalError",
       "category": "Internal",
