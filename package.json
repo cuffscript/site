@@ -18,7 +18,7 @@
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.7.0",
     "@codemirror/language": "^6.13.1",
-    "@codemirror/search": "^6.5.0",
+    "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.4.0",
     "@codemirror/view": "^6.34.0",
     "@eslint/js": "^10.0.1",
