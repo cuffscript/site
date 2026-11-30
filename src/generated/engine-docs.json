@@ -185,7 +185,7 @@
       "catchable": false,
       "detail": "A pattern has a `(` that is never closed, or a `<` that does not start a named capture such as `<year:[num]4>`. Close the group, or escape the character you meant literally: `\\(` or `\\<`.",
       "example": "print(\"x\" matches p\"(a\")",
-      "report": "[E3-001] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"(a\")\n  |                   ^^^^^ in pattern \"(a\": unclosed '(' — missing ')'"
+      "report": "[E3-001] Regex Syntax Error at line 1, column 21\n  |\n1 | print(\"x\" matches p\"(a\")\n  |                     ^ in pattern \"(a\": unclosed '(' — missing ')'"
     },
     {
       "code": "E3-002",
@@ -196,7 +196,7 @@
       "catchable": false,
       "detail": "A pattern has a `[` that is never closed. Close it, or write `\\[` to match a bracket.",
       "example": "print(\"x\" matches p\"[num\")",
-      "report": "[E3-002] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"[num\")\n  |                   ^^^^^^^ in pattern \"[num\": unclosed '[' — missing ']'"
+      "report": "[E3-002] Regex Syntax Error at line 1, column 21\n  |\n1 | print(\"x\" matches p\"[num\")\n  |                     ^ in pattern \"[num\": unclosed '[' — missing ']'"
     },
     {
       "code": "E3-003",
@@ -207,7 +207,7 @@
       "catchable": false,
       "detail": "There is a space between a token's word and its colon. Write `[one:a|b]`, with the colon right after the word.",
       "example": "print(\"x\" matches p\"[one :a|b]\")",
-      "report": "[E3-003] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"[one :a|b]\")\n  |                   ^^^^^^^^^^^^^ in pattern \"[one :a|b]\": no space is allowed before ':' in '[one:...]'\n\n  hint: write [one:...] instead of [one :...]"
+      "report": "[E3-003] Regex Syntax Error at line 1, column 25\n  |\n1 | print(\"x\" matches p\"[one :a|b]\")\n  |                         ^ in pattern \"[one :a|b]\": no space is allowed before ':' in '[one:...]'\n\n  hint: write [one:...] instead of [one :...]"
     },
     {
       "code": "E3-004",
@@ -218,7 +218,7 @@
       "catchable": false,
       "detail": "A repeat range must run from the smaller number to the larger. `5~2` cannot match anything. The same code is raised for a character range written backwards, such as `[z-a]`, and for a repeat count larger than the pattern repeat limit (see [limits](limits.md)).",
       "example": "print(\"x\" matches p\"[num]5~2\")",
-      "report": "[E3-004] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"[num]5~2\")\n  |                   ^^^^^^^^^^^ in pattern \"[num]5~2\": quantifier range 5~2 has a start greater than its end"
+      "report": "[E3-004] Regex Syntax Error at line 1, column 26\n  |\n1 | print(\"x\" matches p\"[num]5~2\")\n  |                          ^ in pattern \"[num]5~2\": quantifier range 5~2 has a start greater than its end"
     },
     {
       "code": "E3-005",
@@ -229,7 +229,7 @@
       "catchable": false,
       "detail": "A pattern item can have one quantifier. `[num]++` has two. Keep one of them.",
       "example": "print(\"x\" matches p\"[num]++\")",
-      "report": "[E3-005] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"[num]++\")\n  |                   ^^^^^^^^^^ in pattern \"[num]++\": quantifiers cannot be stacked directly on top of each other\n\n  hint: combine into a single quantifier, e.g. use '+' or a 'N~M' range, not both"
+      "report": "[E3-005] Regex Syntax Error at line 1, column 27\n  |\n1 | print(\"x\" matches p\"[num]++\")\n  |                           ^ in pattern \"[num]++\": quantifiers cannot be stacked directly on top of each other\n\n  hint: combine into a single quantifier, e.g. use '+' or a 'N~M' range, not both"
     },
     {
       "code": "E3-006",
@@ -240,7 +240,7 @@
       "catchable": false,
       "detail": "A token with nothing in it, or an alternative with nothing between its bars. `[one:]` and `[one:a||b]` are both errors.",
       "example": "print(\"x\" matches p\"[one:]\")",
-      "report": "[E3-006] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"[one:]\")\n  |                   ^^^^^^^^^ in pattern \"[one:]\": '[one:...]' has no alternatives"
+      "report": "[E3-006] Regex Syntax Error at line 1, column 21\n  |\n1 | print(\"x\" matches p\"[one:]\")\n  |                     ^ in pattern \"[one:]\": '[one:...]' has no alternatives"
     },
     {
       "code": "E3-007",
@@ -262,7 +262,7 @@
       "catchable": false,
       "detail": "A backslash must be followed by one of the characters it can escape: `[ ] ( ) { } < > + * ? ~ | . \\ : !`. Pattern escapes such as `\\d` do not exist; use `[num]`. A backslash at the very end of a pattern is also this error.",
       "example": "print(\"x\" matches p\"\\d\")",
-      "report": "[E3-008] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"\\d\")\n  |                   ^^^^^ in pattern \"\\d\": '\\d' is not a recognized escape sequence\n\n  hint: CuffScript patterns only support escaping literal symbols such as \\. \\+ \\( \\[ — there is no \\d/\\w/\\s style escape"
+      "report": "[E3-008] Regex Syntax Error at line 1, column 21\n  |\n1 | print(\"x\" matches p\"\\d\")\n  |                     ^ in pattern \"\\d\": '\\d' is not a recognized escape sequence\n\n  hint: CuffScript patterns only support escaping literal symbols such as \\. \\+ \\( \\[ — there is no \\d/\\w/\\s style escape"
     },
     {
       "code": "E3-009",
@@ -273,7 +273,7 @@
       "catchable": false,
       "detail": "A `~` that is not part of a repeat range. To match a tilde, write `\\~`.",
       "example": "print(\"x\" matches p\"a~b\")",
-      "report": "[E3-009] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"a~b\")\n  |                   ^^^^^^ in pattern \"a~b\": '~' must be followed by a number (as in '~5') or preceded by one (as in '3~5', '3~')\n\n  hint: use \\~ to match a literal '~'"
+      "report": "[E3-009] Regex Syntax Error at line 1, column 22\n  |\n1 | print(\"x\" matches p\"a~b\")\n  |                      ^ in pattern \"a~b\": '~' must be followed by a number (as in '~5') or preceded by one (as in '3~5', '3~')\n\n  hint: use \\~ to match a literal '~'"
     },
     {
       "code": "E3-010",
@@ -284,7 +284,7 @@
       "catchable": false,
       "detail": "A closing `)`, `]` or `>` with nothing to close. Escape it (`\\)`) to match the character itself.",
       "example": "print(\"x\" matches p\"a)\")",
-      "report": "[E3-010] Regex Syntax Error at line 1, column 19\n  |\n1 | print(\"x\" matches p\"a)\")\n  |                   ^^^^^ in pattern \"a)\": unexpected ')' with no matching opener"
+      "report": "[E3-010] Regex Syntax Error at line 1, column 22\n  |\n1 | print(\"x\" matches p\"a)\")\n  |                      ^ in pattern \"a)\": unexpected ')' with no matching opener"
     },
     {
       "code": "E3-011",
@@ -405,7 +405,7 @@
       "catchable": true,
       "detail": "Positions start at 1. Position `0` does not exist; the first element is `1` and the last is `-1`.",
       "example": "print(\"abc\"[0])",
-      "report": "[E4-007] Runtime Error at line 1, column 12\n  |\n1 | print(\"abc\"[0])\n  |            ^ index 0 does not exist — CuffScript indexing starts at 1\n\n  hint: use 1 for the first element, or -1 for the last"
+      "report": "[E4-007] Runtime Error at line 1, column 13\n  |\n1 | print(\"abc\"[0])\n  |             ^ index 0 does not exist — CuffScript indexing starts at 1\n\n  hint: use 1 for the first element, or -1 for the last"
     },
     {
       "code": "E4-008",
@@ -416,7 +416,7 @@
       "catchable": true,
       "detail": "A position past the end of a list or string, or a slice that runs past it. Positions run from `1` to the length, and from `-1` (the last) backwards.",
       "example": "print(\"abc\"[5])",
-      "report": "[E4-008] Runtime Error at line 1, column 12\n  |\n1 | print(\"abc\"[5])\n  |            ^ index 5 is out of range (length 3)"
+      "report": "[E4-008] Runtime Error at line 1, column 13\n  |\n1 | print(\"abc\"[5])\n  |             ^ index 5 is out of range (length 3)"
     },
     {
       "code": "E4-009",
@@ -427,7 +427,7 @@
       "catchable": true,
       "detail": "A map has no such key. Ask `map_has_key(m, key)` first, or recover with `or_else`.",
       "example": "map m = {\"a\": 1}\nprint(m[\"b\"])",
-      "report": "[E4-009] Runtime Error at line 2, column 8\n  |\n2 | print(m[\"b\"])\n  |        ^ key \"b\" does not exist in this map"
+      "report": "[E4-009] Runtime Error at line 2, column 9\n  |\n2 | print(m[\"b\"])\n  |         ^^^ key \"b\" does not exist in this map"
     },
     {
       "code": "E4-010",
@@ -493,7 +493,7 @@
       "catchable": true,
       "detail": "`remove` was given a value that is not in the list. Check with `contains` first, or remove by position with `remove at`.",
       "example": "list a = [1]\nremove \"x\" from a",
-      "report": "[E4-015] Runtime Error at line 2, column 1\n  |\n2 | remove \"x\" from a\n  | ^^^^^^ value not found in list — nothing to remove"
+      "report": "[E4-015] Runtime Error at line 2, column 8\n  |\n2 | remove \"x\" from a\n  |        ^^^ value not found in list — nothing to remove"
     },
     {
       "code": "E4-016",
@@ -592,7 +592,7 @@
       "catchable": true,
       "detail": "A position or a range bound that is not a whole number. Round it first with `math_floor` or `math_round`.",
       "example": "print(\"abc\"[1.5])",
-      "report": "[E4-024] Runtime Error at line 1, column 12\n  |\n1 | print(\"abc\"[1.5])\n  |            ^ str index must be a whole number, got 1.5\n\n  hint: round it explicitly first (DLC:math's round/floor/ceil)"
+      "report": "[E4-024] Runtime Error at line 1, column 13\n  |\n1 | print(\"abc\"[1.5])\n  |             ^^^ str index must be a whole number, got 1.5\n\n  hint: round it explicitly first (DLC:math's round/floor/ceil)"
     },
     {
       "code": "E4-025",
@@ -658,7 +658,7 @@
       "catchable": true,
       "detail": "An argument does not match the type declared for the parameter (`number a`). Convert it before the call, or declare the parameter `any`.",
       "example": "func f(number a) do:\nend\nf(\"x\")",
-      "report": "[E4-030] Runtime Error at line 3, column 1\n  |\n3 | f(\"x\")\n  | ^ f(): parameter 'a' expects number, got str\n\n  hint: declared as 'number a' in the parameter list"
+      "report": "[E4-030] Runtime Error at line 3, column 3\n  |\n3 | f(\"x\")\n  |   ^^^ f(): parameter 'a' expects number, got str\n\n  hint: declared as 'number a' in the parameter list"
     },
     {
       "code": "E4-031",
@@ -669,7 +669,7 @@
       "catchable": true,
       "detail": "A class name that is not declared: as a type, after `extends`, after `isa`, or in a `with` or a declaration. Check the spelling, and remember that a class belongs at the top level of a file or of a module that was loaded with `use`.",
       "example": "print(1 isa Ghost)",
-      "report": "[E4-031] Runtime Error at line 1, column 9\n  |\n1 | print(1 isa Ghost)\n  |         ^^^ unknown class 'Ghost'\n\n  hint: declare it with `class Ghost do: ... end` at the top level of a file, and check the spelling"
+      "report": "[E4-031] Runtime Error at line 1, column 13\n  |\n1 | print(1 isa Ghost)\n  |             ^^^^^ unknown class 'Ghost'\n\n  hint: declare it with `class Ghost do: ... end` at the top level of a file, and check the spelling"
     },
     {
       "code": "E4-032",
@@ -735,7 +735,7 @@
       "catchable": true,
       "detail": "A class declares two members with the same name, or a child declares a field its parent already has, or a method has the name of a field. Rename one of them.",
       "example": "class Box do:\n    number size = 1\n    number size = 2\nend",
-      "report": "[E4-037] Runtime Error at line 3, column 5\n  |\n3 |     number size = 2\n  |     ^^^^^^ 'size' is declared twice in class 'Box'"
+      "report": "[E4-037] Runtime Error at line 3, column 12\n  |\n3 |     number size = 2\n  |            ^^^^ 'size' is declared twice in class 'Box'"
     },
     {
       "code": "E4-038",
@@ -746,7 +746,7 @@
       "catchable": true,
       "detail": "A class has the name of a function, of another class or of a built-in class (`Error`, `Task`). Classes and functions share one namespace.",
       "example": "func Report() do:\n    print(\"report\")\nend\nclass Report do:\nend",
-      "report": "[E4-038] Runtime Error at line 4, column 1\n  |\n4 | class Report do:\n  | ^^^^^ class 'Report' has the same name as a function\n\n  hint: classes and functions share one namespace; rename one of them"
+      "report": "[E4-038] Runtime Error at line 4, column 7\n  |\n4 | class Report do:\n  |       ^^^^^^ class 'Report' has the same name as a function\n\n  hint: classes and functions share one namespace; rename one of them"
     },
     {
       "code": "E4-039",
@@ -757,7 +757,7 @@
       "catchable": true,
       "detail": "A class name must start with a capital letter, so that a class stands out from a variable.",
       "example": "class point do:\nend",
-      "report": "[E4-039] Runtime Error at line 1, column 1\n  |\n1 | class point do:\n  | ^^^^^ class name 'point' must start with an uppercase letter\n\n  hint: for example: Point"
+      "report": "[E4-039] Runtime Error at line 1, column 7\n  |\n1 | class point do:\n  |       ^^^^^ class name 'point' must start with an uppercase letter\n\n  hint: for example: Point"
     },
     {
       "code": "E4-040",
