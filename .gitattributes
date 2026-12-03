@@ -1,0 +1,4 @@
+# Check out text with LF line endings on every OS: the engine and the IDE expect "\n".
+* text=auto eol=lf
+*.png binary
+*.wasm binary

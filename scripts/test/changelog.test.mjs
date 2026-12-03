@@ -69,6 +69,14 @@ t("long summaries are cut at a word boundary and end with an ellipsis", () => {
     assert.ok(!/wor…$/.test(e.summaryHtml), "must not cut inside a word");
 });
 
+t("a cut inside a code span or bold text leaves no stray mark", () => {
+    const md = "## v1.0.0 - 2026-01-01\n\n- **Changed: x.** `aaaa` then `bbbb cccc dddd eeee ffff gggg`\n";
+    const [e] = mod.parseChangelog(md, { maxEntries: 1, summaryMaxLen: 40 });
+    assert.ok(!e.summaryHtml.includes("`"), e.summaryHtml);
+    assert.ok(!e.summaryHtml.includes("**"), e.summaryHtml);
+    assert.match(e.summaryHtml, /<code>aaaa<\/code>/);
+});
+
 t("garbage in, nothing out (no version headers => no entries, no exception)", () => {
     assert.deepEqual(mod.parseChangelog("just some text\n- a bullet\n", OPTS), []);
     assert.deepEqual(mod.parseChangelog("", OPTS), []);

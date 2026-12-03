@@ -274,7 +274,7 @@ Every call returns an `Engine::Outcome`: `success` says whether it finished, `er
 | `timeoutMs` | Milliseconds allowed before the run stops with `ExecutionTimeout` ({{error.ExecutionTimeout}}); `0` is unlimited | `0` |
 | `stackBudgetBytes` | The native stack the engine may use for work that nests inside it (a program's own calls use none); `0` works it out from the real stack | `0` |
 | `networkEnabled` | Whether `DLC:network` calls are allowed | `true` |
-| `allowPrivateNetworkTargets` | Whether `DLC:network` may reach loopback and private addresses | `false` |
+| `allowPrivateNetworkTargets` | Whether `DLC:network` may reach loopback, private and other non-public addresses | `false` |
 | `filesystemEnabled` | Whether `DLC:filesystem` calls are allowed | `true` |
 | `collectCycles` | Whether the engine frees, as a program runs, lists, maps and objects that refer only to each other. Off, they wait for `collectCycles()` or the engine's end | `true` |
 | `hardware` | The parts of the device that `DLC:hardware` reaches, each a function of the host ([below](#embedding-hardware)) | none |
@@ -435,7 +435,7 @@ A program in Python, Go, Rust or any other language does not need bindings. Star
 | `--no-network` | Switch `DLC:network` off |
 | `--no-filesystem` | Switch `DLC:filesystem` off |
 | `--root <dir>` | Let `use ... from` load modules anywhere under this folder (by default, only from the script's own folder) |
-| `--allow-private-network` | Let `DLC:network` reach loopback and private addresses |
+| `--allow-private-network` | Let `DLC:network` reach loopback, private and other non-public addresses |
 | `--hardware` | Give `DLC:hardware` this computer's battery, temperature and beep |
 
 ```python

@@ -27,7 +27,8 @@ export function buildExamples(raw: Readonly<Record<string, string>>, labels: Rea
         const slug = slash === -1 ? rel.replace(/\.cuff$/, "") : rel.slice(0, slash);
         const path = slash === -1 ? ENTRY_FILE : rel.slice(slash + 1);
         const files = bySlug.get(slug) ?? [];
-        files.push({ path, content });
+        // A Windows checkout can give CRLF; the IDE editor and the engine expect "\n".
+        files.push({ path, content: content.replace(/\r\n?/g, "\n") });
         bySlug.set(slug, files);
     }
 

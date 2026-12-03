@@ -40,7 +40,10 @@ function renderInlineMarkdown(escaped: string, maxLen: number): string {
     }
     return text
         .replace(/`([^`]+)`/g, "<code>$1</code>")
-        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        // A cut inside a code span or bold text leaves its opening mark unpaired: drop it.
+        .replace(/`/g, "")
+        .replace(/\*\*/g, "");
 }
 
 /** Splits a changelog section into its top-level "- " bullets, joining wrapped lines. */
