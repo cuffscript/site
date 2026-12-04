@@ -77,7 +77,7 @@ CuffScript code runs in a separate worker inside the browser. If a run takes too
 
 ## Running programs on your own computer {#running-locally}
 
-To run CuffScript files outside the browser, build the command-line tool `cuffc` from the engine source (a C++17 compiler is all you need) and give it a file:
+To run CuffScript files outside the browser, you need the command-line tool `cuffc`. On Windows 10 or 11, the installer from the [latest release]({{site.githubUrl}}/releases/latest) installs it with the `cuffsh` shell, a desktop IDE and the examples, and puts it on your `PATH`. On any platform you can build it from the engine source (a C++17 compiler is all you need) and give it a file:
 
 ```bash
 make

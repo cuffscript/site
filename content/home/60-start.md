@@ -21,9 +21,9 @@ With the `cuffscript-wasm` package you can run CuffScript from any web page or b
 npm install cuffscript-wasm
 ```
 
-### 3. Build the native CLI yourself
+### 3. Install or build the native CLI
 
-With just a C++17 compiler you can build `cuffc` straight from source. (Prebuilt binaries aren't provided yet.) File reading and writing (`DLC:filesystem`) is available only in this native CLI; it is blocked in the browser IDE.
+On Windows 10 or 11, the installer from the [latest release]({{site.githubUrl}}/releases/latest) sets up `cuffc`, the `cuffsh` shell, a desktop IDE and the examples, with nothing to build, and puts `cuffc` on your `PATH`. The release has the programs on their own too. On any platform, a C++17 compiler is all you need to build `cuffc` from source. File reading and writing (`DLC:filesystem`) is available only in this native CLI; it is blocked in the browser IDE.
 
 ```vars
 git clone {{site.cloneUrl}}
