@@ -4,3 +4,4 @@ renew/
 .DS_Store
 Thumbs.db
 *.local
+.claude/

@@ -16,6 +16,8 @@ export default [
                 URL: "readonly",
                 Buffer: "readonly",
                 structuredClone: "readonly",
+                fetch: "readonly",
+                AbortSignal: "readonly",
                 test: "readonly",
                 assert: "readonly",
                 describe: "readonly"

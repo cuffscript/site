@@ -75,9 +75,26 @@ export function repoUrls(site) {
     return { githubUrl, blobUrl, cloneUrl: `${githubUrl}.git`, changelogUrl: `${blobUrl}/docs/CHANGELOG.md`, repoName: site.repo.split("/").pop() };
 }
 
+/**
+ * Release download links for an engine version. The file names follow the engine's release workflow
+ * (installer/cuffscript.iss names the installer after the version), so a sync to a new engine moves every link.
+ */
+export function releaseUrls(site, version) {
+    const { githubUrl } = repoUrls(site);
+    const tag = `v${version}`;
+    const installerName = `cuffscript-${version}-windows-x64-setup.exe`;
+    return {
+        releaseUrl: `${githubUrl}/releases/tag/${tag}`,
+        releasesUrl: `${githubUrl}/releases`,
+        installerName,
+        installerUrl: `${githubUrl}/releases/download/${tag}/${installerName}`,
+    };
+}
+
 export function buildVars(ctx, extra = {}) {
     const names = dlcNames(ctx.meta);
     const urls = repoUrls(ctx.site);
+    const release = releaseUrls(ctx.site, ctx.meta.engineVersion);
     return {
         "site.repo": ctx.site.repo,
         "site.repoName": urls.repoName,
@@ -86,6 +103,10 @@ export function buildVars(ctx, extra = {}) {
         "site.cloneUrl": urls.cloneUrl,
         "site.changelogUrl": urls.changelogUrl,
         "engine.version": ctx.meta.engineVersion,
+        "download.installerName": release.installerName,
+        "download.installerUrl": release.installerUrl,
+        "download.releaseUrl": release.releaseUrl,
+        "download.releasesUrl": release.releasesUrl,
         "engine.dlcCount": names.length,
         "engine.dlcNames": names.join(", "),
         // every reserved word, as inline code (the literals true/false are reserved too)
@@ -374,6 +395,19 @@ export function buildHome(ctx, guide) {
     return { tocHtml: `<div class="home-toc-group">\n<h2>On this page</h2>\n${toc.join("\n")}\n</div>`, cardsHtml: cards.join("\n") };
 }
 
+/** The download page: content/download.md, rendered with the same variables as the guide. */
+export function buildDownloadPage(ctx) {
+    const file = path.join(ctx.root, "content/download.md");
+    const { body, bodyLine } = parseFrontmatter(fs.readFileSync(file, "utf8"), file);
+    const vars = buildVars(ctx);
+    return {
+        bodyHtml: renderMarkdown(body, { file, firstLine: bodyLine, vars, include: makeInclude(ctx), wrapTables: "table-scroll" }).html,
+        version: ctx.meta.engineVersion,
+        installerUrl: vars["download.installerUrl"],
+        installerName: vars["download.installerName"],
+    };
+}
+
 const PLACEHOLDERS = {
     "<!--@guide:toc-->": (b) => b.guide.tocHtml,
     "<!--@guide:article-->": (b) => b.guide.articleHtml,
@@ -382,6 +416,10 @@ const PLACEHOLDERS = {
     "<!--@errors:filters-->": (b) => b.errors.chipsHtml,
     "<!--@errors:list-->": (b) => b.errors.listHtml,
     "<!--@errors:count-->": (b) => String(b.errors.raised),
+    "<!--@download:version-->": (b) => escapeText(b.download.version),
+    "<!--@download:installer-url-->": (b) => escapeAttr(b.download.installerUrl),
+    "<!--@download:installer-name-->": (b) => escapeText(b.download.installerName),
+    "<!--@download:body-->": (b) => b.download.bodyHtml,
 };
 
 /** Replaces the @-placeholders in a page shell. Builds lazily: only what is used. */
@@ -397,6 +435,9 @@ export function applyContent(html, ctx) {
         },
         get errors() {
             return (built.errors ??= buildErrorsPage(ctx));
+        },
+        get download() {
+            return (built.download ??= buildDownloadPage(ctx));
         },
     };
     let out = html;

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CuffScript — Download</title>
+    <meta name="description" content="Download CuffScript for Windows: one installer with the cuffc command-line tool, the cuffsh shell, a desktop IDE and the examples. Or build it from source on any platform." />
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CuffScript — Download" />
+    <meta property="og:description" content="Download CuffScript for Windows: one installer with the cuffc command-line tool, the cuffsh shell, a desktop IDE and the examples." />
+    <meta property="og:site_name" content="CuffScript" />
+    <meta property="og:url" content="https://cuffscript.pages.dev/download/" />
+    <meta property="og:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CuffScript — Download" />
+    <meta name="twitter:description" content="Download CuffScript for Windows: one installer with the cuffc command-line tool, the cuffsh shell, a desktop IDE and the examples." />
+    <meta name="twitter:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <div id="site-header-root"></div>
+
+        <main class="dl-shell">
+            <article class="guide-article dl-article">
+                <h1>Download CuffScript</h1>
+                <p class="guide-lead">Run CuffScript programs on your own computer, from a terminal or a desktop IDE.
+                    You can also <a href="/ide/">try it in the browser</a> with nothing to install.</p>
+
+                <section class="dl-hero" aria-labelledby="dl-windows-title">
+                    <div class="dl-hero-text">
+                        <h2 id="dl-windows-title">CuffScript for Windows</h2>
+                        <p class="dl-meta">Version <!--@download:version--> · Windows 10 or 11, 64-bit · No administrator rights needed</p>
+                    </div>
+                    <a class="btn btn-primary dl-button" id="dl-installer" href="<!--@download:installer-url-->">
+                        <span class="dl-button-icon" id="dl-icon"></span>
+                        <span>Download the installer</span>
+                    </a>
+                    <p class="dl-file"><code><!--@download:installer-name--></code></p>
+                </section>
+
+                <div class="guide-section dl-body">
+                    <!--@download:body-->
+                </div>
+            </article>
+        </main>
+    </div>
+
+    <script type="module" src="/src/download.ts"></script>
+</body>
+
+</html>

@@ -4,7 +4,7 @@ How the site is put together and how it stays in step with the engine. For what 
 
 ## Pages
 
-Four entry points, each its own folder so they build to clean URLs:
+Five entry points, each its own folder so they build to clean URLs:
 
 - `/` — `index.html` / `src/home.ts` — landing page.
 - `/ide/` — `ide/index.html` / `src/ide.ts` — the IDE.
@@ -13,6 +13,10 @@ Four entry points, each its own folder so they build to clean URLs:
   error code with its meaning, usual cause, fix and the real report of an
   example, searchable by code, name or message. The entries are rendered at build
   time from `src/generated/engine-docs.json`; `src/errorSearch.ts` is the search.
+- `/download/` — `download/index.html` / `src/download.ts` — the Windows installer and other ways
+  to get CuffScript. The text is `content/download.md`; the installer link is built from the engine
+  version (`releaseUrls` in `scripts/lib/content.mjs`), so syncing a new engine moves it, and
+  `check:engine` notes when that release has no installer yet.
 
 The text of the landing page and the guide is **not** written in HTML: it lives
 in `content/` as Markdown and is turned into HTML at build time (see [Content](#content)). `index.html` and `guide/index.html` are thin shells with

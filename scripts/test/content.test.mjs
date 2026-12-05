@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyContent, buildGuide, buildHome, buildVars, loadContext } from "../lib/content.mjs";
+import { applyContent, buildDownloadPage, buildGuide, buildHome, buildVars, loadContext } from "../lib/content.mjs";
 import { ContentError } from "../lib/markdown.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -111,13 +111,26 @@ test("home: counts shown in the text come from the real data, not from memory", 
 });
 
 test("page shells still contain every placeholder, and applying content removes them all", () => {
-    for (const [file, marks] of [["index.html", ["<!--@home:toc-->", "<!--@home:cards-->"]], ["guide/index.html", ["<!--@guide:toc-->", "<!--@guide:article-->"]]]) {
+    for (const [file, marks] of [
+        ["index.html", ["<!--@home:toc-->", "<!--@home:cards-->"]],
+        ["guide/index.html", ["<!--@guide:toc-->", "<!--@guide:article-->"]],
+        ["download/index.html", ["<!--@download:installer-url-->", "<!--@download:body-->"]],
+    ]) {
         const shell = read(file);
         for (const m of marks) assert.ok(shell.includes(m), `${file} lost ${m}`);
         const out = applyContent(shell, ctx);
         assert.ok(!out.includes("<!--@"), `${file}: placeholder left behind`);
         assert.ok(out.includes('<script type="module"'), `${file}: lost its script tag`);
     }
+});
+
+test("download: the installer link follows the engine version", () => {
+    const page = buildDownloadPage(ctx);
+    const v = ctx.meta.engineVersion;
+    assert.equal(page.installerUrl, `https://github.com/${ctx.site.repo}/releases/download/v${v}/cuffscript-${v}-windows-x64-setup.exe`);
+    const out = applyContent(read("download/index.html"), ctx);
+    assert.ok(out.includes(`href="${page.installerUrl}"`), "the download button links to the installer");
+    assert.ok(!page.bodyHtml.includes("{{"), "a variable was left unfilled");
 });
 
 test("pages without placeholders pass through untouched (e.g. the IDE page)", () => {

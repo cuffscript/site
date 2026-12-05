@@ -30,6 +30,7 @@ import { extractEngineMeta, describeDiff } from "./lib/engine-meta.mjs";
 import { extractEngineDocs, describeDocsDiff } from "./lib/engine-docs.mjs";
 import { findErrorTag, errorTagNumber } from "./lib/errorTag.mjs";
 import { engineCandidates as findEngineCandidates } from "./lib/engine-dir.mjs";
+import { releaseUrls } from "./lib/content.mjs";
 
 const args = process.argv.slice(2);
 // --root lets tests point the checker at a deliberately broken copy of the site.
@@ -225,6 +226,20 @@ try {
 }
 if (wasmVersion && wasmVersion !== meta.engineVersion) {
     console.log(`note: the IDE runs the npm package cuffscript-wasm ${wasmVersion}, but the engine source is ${meta.engineVersion}.\n      Publish the engine to npm, then run: npm update cuffscript-wasm`);
+}
+// The download page links to the release of this engine version: say so when that release has no installer yet.
+// A note, not a failure: the site is often synced before the engine's release is published, and CI may be offline.
+{
+    const siteConfig = JSON.parse(fs.readFileSync(path.join(root, "src/siteConfig.json"), "utf8"));
+    const { installerUrl } = releaseUrls(siteConfig, meta.engineVersion);
+    try {
+        const res = await fetch(installerUrl, { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(10000) });
+        if (!res.ok) {
+            console.log(`note: the download page links to ${installerUrl},\n      which answers ${res.status}. Publish the v${meta.engineVersion} release with its installer.`);
+        }
+    } catch {
+        console.log(`note: could not check the installer link (${installerUrl}); no network?`);
+    }
 }
 if (failures.length) {
     console.error(`\n${failures.length} problem(s):\n`);

@@ -9,9 +9,9 @@ import { applyContent, loadContext } from "./lib/content.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const page = process.argv[2];
-const shells = { home: "index.html", guide: "guide/index.html" };
+const shells = { home: "index.html", guide: "guide/index.html", errors: "errors/index.html", download: "download/index.html" };
 if (!shells[page]) {
-    console.error("usage: node scripts/render-content.mjs <home|guide> [--out <dir>]");
+    console.error("usage: node scripts/render-content.mjs <home|guide|errors|download> [--out <dir>]");
     process.exit(2);
 }
 try {

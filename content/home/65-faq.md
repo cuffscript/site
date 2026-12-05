@@ -12,7 +12,7 @@ It is designed to be easy to start with, but it is a complete language and not a
 
 ### Do I need to install anything to try it?
 
-No. The [IDE](/ide/) on this site runs the engine inside your browser, and its **Share link** button turns your whole program into a URL, so passing code to someone else takes one click. To run files on your own computer, use the Windows installer from the [latest release]({{site.githubUrl}}/releases/latest), build the `cuffc` command-line tool from source with a C++17 compiler, or install the `cuffscript-wasm` package to use CuffScript from JavaScript or TypeScript.
+No. The [IDE](/ide/) on this site runs the engine inside your browser, and its **Share link** button turns your whole program into a URL, so passing code to someone else takes one click. To run files on your own computer, use the [Windows installer](/download/), build the `cuffc` command-line tool from source with a C++17 compiler, or install the `cuffscript-wasm` package to use CuffScript from JavaScript or TypeScript.
 
 ### Why does counting start at 1?
 

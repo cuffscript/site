@@ -37,6 +37,7 @@ export default defineConfig({
                 ide: htmlEntry("ide/index.html"),
                 guide: htmlEntry("guide/index.html"),
                 errors: htmlEntry("errors/index.html"),
+                download: htmlEntry("download/index.html"),
             },
         },
     },

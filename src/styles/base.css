@@ -1276,3 +1276,91 @@ pre {
         top: 52px;
     }
 }
+
+/* ---------------------------------------------------------------------------
+   Download page (/download/)
+   The text below the installer card reuses the guide's rules through .guide-section.
+   --------------------------------------------------------------------------- */
+.dl-shell {
+    /* A flex item with auto margins sizes to its content; the width keeps the table from widening the page. */
+    width: 100%;
+    box-sizing: border-box;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 32px 24px 96px;
+}
+
+.dl-article {
+    max-width: none;
+}
+
+.dl-hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px 24px;
+    padding: 24px 28px;
+    margin: 0 0 40px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+}
+
+.dl-hero h2 {
+    font-size: 20px;
+    margin: 0 0 4px;
+}
+
+.dl-meta {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.dl-button {
+    padding: 12px 24px;
+    font-size: 15px;
+}
+
+.dl-button-icon {
+    display: inline-flex;
+}
+
+.dl-button-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+.dl-file {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.dl-body h2 {
+    margin-top: 40px;
+    scroll-margin-top: 80px;
+}
+
+.dl-body h2:first-child {
+    margin-top: 0;
+    border-top: none;
+    padding-top: 0;
+}
+
+@media (max-width: 640px) {
+    .dl-shell {
+        padding: 20px 16px 72px;
+    }
+
+    .dl-hero {
+        grid-template-columns: 1fr;
+        padding: 20px;
+    }
+
+    .dl-button {
+        justify-content: center;
+    }
+}

@@ -31,6 +31,8 @@ end
   site is built.
 - **Error reference** ([`/errors/`](https://cuffscript.pages.dev/errors/)): every error code with what it means, its usual cause
   and fix, and the report the engine prints, searchable by code, name or message. An error in the IDE links straight to it.
+- **Download** ([`/download/`](https://cuffscript.pages.dev/download/)): the Windows installer, which sets up `cuffc`, the
+  `cuffsh` shell, a desktop IDE and the examples, and how to build from source on other systems.
 - **Always in step with the engine:** keywords, library functions, error codes and limits are generated from the engine's own
   source. A weekly check reports anything in the guide that no longer works.
 
