@@ -43,6 +43,10 @@ test("githubSlug gives the anchors the engine's docs link to (its tools/docs.py 
     assert.equal(githubSlug("10.4 Method calls on built-in values"), "104-method-calls-on-built-in-values");
     assert.equal(githubSlug("`length`, `contains` and `index_of`"), "length-contains-and-index_of");
     assert.equal(githubSlug("2.8 The flags system"), "28-the-flags-system");
+    // A tag hidden inside another is removed too, and no "<" or ">" ever reaches an id.
+    assert.equal(githubSlug("<code>x</code> and <b>y</b>"), "x-and-y");
+    assert.doesNotMatch(githubSlug("<scr<b>ipt>alert(1)</script> Title"), /[<>]/);
+    assert.doesNotMatch(githubSlug("<<script>script>x"), /[<>]/);
     // A tag is dropped whole, as the engine's slugify drops it, so "(`<name:...>`)" leaves a trailing "-".
     assert.equal(githubSlug("23. Named capture (`<name:...>`)"), "23-named-capture-");
     assert.equal(githubSlug("v6.5.0 - 2026-12-03"), "v650---2026-12-03");

@@ -168,8 +168,14 @@ export function plainText(src) {
  * "10.4 Method calls on built-in values" -> "104-method-calls-on-built-in-values".
  */
 export function githubSlug(heading) {
-    const text = heading
-        .replace(/<[^>]+>/g, "")
+    // Tags are removed until none is left, so one cannot be rebuilt from the pieces of another
+    // ("<scr<b>ipt>"); the last step drops any "<" or ">" that remains anyway.
+    let untagged = String(heading);
+    for (let previous = ""; previous !== untagged; ) {
+        previous = untagged;
+        untagged = untagged.replace(/<[^>]+>/g, "");
+    }
+    const text = untagged
         .replace(/[`*]/g, "")
         .trim()
         .toLowerCase();
