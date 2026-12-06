@@ -10,6 +10,8 @@
 //   - container directives:   ::: callout|warn Title  /  ::: p class  /  ::: div class
 //   - block includes {{ns:name}} and inline variables {{a.b}}
 //   - raw HTML blocks (a line starting with a tag) and a small inline-tag whitelist
+//   - for the engine's own docs: GitHub-style heading ids, links from inline code,
+//     and a Run / Open in IDE bar under a runnable code block (see renderMarkdown)
 // Code is ALWAYS escaped, so things like "<year:[num]4>" in a snippet can never be
 // mistaken for HTML.
 
@@ -66,6 +68,8 @@ export function parseFrontmatter(source, file) {
 
 /** Replaces {{a.b}} (dot form) outside code, keeping line numbers intact. */
 export function substituteVars(text, vars, file, firstLine = 1) {
+    // `false`: text that is not ours (the engine's docs), where {{...}} is never a variable.
+    if (vars === false) return text;
     const lines = text.split("\n");
     let fence = null;
     let fenceSubstitutes = false;
@@ -99,7 +103,8 @@ export function substituteVars(text, vars, file, firstLine = 1) {
     return out.join("\n");
 }
 
-function replaceOutsideCodeSpans(line, fn) {
+/** Calls fn on every part of a line that is not inside an inline code span, and joins the results. */
+export function replaceOutsideCodeSpans(line, fn) {
     let out = "";
     let i = 0;
     let plain = "";
@@ -154,6 +159,21 @@ function stripInlineMarkup(src) {
 /** Plain text of an inline-markdown string (used for TOC labels). */
 export function plainText(src) {
     return stripInlineMarkup(src);
+}
+
+/**
+ * The anchor GitHub gives a heading, as the engine's tools/docs.py computes it (its links are
+ * checked against that): tags, backticks and asterisks dropped, lower case, every character
+ * that is not a letter, a digit, "_", "-" or a space dropped, spaces turned into "-".
+ * "10.4 Method calls on built-in values" -> "104-method-calls-on-built-in-values".
+ */
+export function githubSlug(heading) {
+    const text = heading
+        .replace(/<[^>]+>/g, "")
+        .replace(/[`*]/g, "")
+        .trim()
+        .toLowerCase();
+    return text.replace(/[^\p{L}\p{N}_\- ]/gu, "").replace(/ /g, "-");
 }
 
 function findClose(src, from, delim) {
@@ -211,9 +231,14 @@ function findLinkEnd(src, openIdx) {
     return -1;
 }
 
-export function renderInline(src) {
+/**
+ * Inline markdown to HTML. `opts.codeLink(text)` may return a URL for the text of an inline code
+ * span (an error code, a function name), which then becomes a link; never inside another link.
+ */
+export function renderInline(src, opts = {}) {
     let out = "";
     let i = 0;
+    let rawLinks = 0; // open <a> tags written as HTML in the text: no link may go inside one
     while (i < src.length) {
         const ch = src[i];
 
@@ -236,7 +261,8 @@ export function renderInline(src) {
             if (content.length > 2 && content.startsWith(" ") && content.endsWith(" ") && content.trim() !== "") {
                 content = content.slice(1, -1);
             }
-            out += `<code>${escapeText(content)}</code>`;
+            const href = opts.codeLink && !opts.inLink && rawLinks === 0 ? opts.codeLink(content) : undefined;
+            out += href ? `<a class="code-link" href="${escapeAttr(href)}"><code>${escapeText(content)}</code></a>` : `<code>${escapeText(content)}</code>`;
             i = close + n;
             continue;
         }
@@ -256,7 +282,7 @@ export function renderInline(src) {
                             ` href="${escapeAttr(url)}"` +
                             (title ? ` title="${escapeAttr(title)}"` : "") +
                             (external ? ' target="_blank" rel="noreferrer"' : "");
-                        out += `<a${attrs}>${renderInline(src.slice(i + 1, end))}</a>`;
+                        out += `<a${attrs}>${renderInline(src.slice(i + 1, end), { ...opts, inLink: true })}</a>`;
                         i = closeParen + 1;
                         continue;
                     }
@@ -275,7 +301,7 @@ export function renderInline(src) {
                 const close = findClose(src, i + delim.length, delim);
                 if (close !== -1) {
                     const tag = strong ? "strong" : "em";
-                    out += `<${tag}>${renderInline(src.slice(i + delim.length, close))}</${tag}>`;
+                    out += `<${tag}>${renderInline(src.slice(i + delim.length, close), opts)}</${tag}>`;
                     i = close + delim.length;
                     continue;
                 }
@@ -288,6 +314,7 @@ export function renderInline(src) {
         if (ch === "<") {
             const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*(\/?)>/.exec(src.slice(i));
             if (m && INLINE_TAGS.has((m[2] ?? "").toLowerCase())) {
+                if ((m[2] ?? "").toLowerCase() === "a" && !m[4]) rawLinks += m[1] ? -1 : 1;
                 out += m[0];
                 i += m[0].length;
                 continue;
@@ -385,6 +412,16 @@ class Renderer {
         this.file = opts.file;
         this.headings = [];
         this.codeBlocks = [];
+        // What inline text in the body may do (headings never get links from inline code).
+        this.inline = { codeLink: opts.codeLink };
+        this.slugCounts = new Map();
+    }
+
+    /** A GitHub-style id, numbered like GitHub numbers a repeated heading: "x", "x-1", "x-2". */
+    uniqueSlug(slug) {
+        const n = this.slugCounts.get(slug) ?? 0;
+        this.slugCounts.set(slug, n + 1);
+        return n === 0 ? slug : `${slug}-${n}`;
     }
 
     err(message, lineNo) {
@@ -429,7 +466,16 @@ class Renderer {
                 const cls = parsed.lang ? ` class="language-${escapeAttr(parsed.lang)}"` : "";
                 // ```output blocks show a snippet's result; they get their own look (see base.css).
                 const preAttr = parsed.lang === "output" ? ' class="code-output"' : "";
-                out.push({ type: "html", html: `<pre${preAttr}><code${cls}>${escapeText(code)}</code></pre>` });
+                const pre = `<pre${preAttr}><code${cls}>${escapeText(code)}</code></pre>`;
+                // A program that runs as it is gets a bar under it: "Open in IDE" here, and a Run
+                // button that src/ui/runnable.ts adds (it runs the project the link carries).
+                const ideUrl = this.opts.tryIt ? this.opts.tryIt(parsed, code) : undefined;
+                out.push({
+                    type: "html",
+                    html: ideUrl
+                        ? `<div class="runnable">${pre}<div class="runnable-bar"><a class="runnable-open" href="${escapeAttr(ideUrl)}" target="_blank" rel="noopener">Open in IDE</a></div></div>`
+                        : pre,
+                });
                 i = j + 1;
                 continue;
             }
@@ -457,13 +503,15 @@ class Renderer {
             const hm = HEADING_RE.exec(line);
             if (hm) {
                 const level = (hm[1] ?? "#").length;
-                let text = hm[2] ?? "";
+                // "## Title ##": the closing hashes are not part of the title.
+                let text = (hm[2] ?? "").replace(/\s+#+$/, "");
                 let attrs = { id: undefined, classes: [], extra: {} };
                 const am = ATTR_TAIL_RE.exec(text);
                 if (am) {
                     attrs = parseHeadingAttrs(am[1] ?? "");
                     text = text.slice(0, am.index);
                 }
+                if (!attrs.id && this.opts.autoIds) attrs.id = this.uniqueSlug(githubSlug(text));
                 out.push({ type: "heading", level, text, attrs, line: lineNo });
                 i++;
                 continue;
@@ -522,7 +570,7 @@ class Renderer {
                 para.push(l.trim());
                 j++;
             }
-            out.push({ type: "html", html: `<p>${renderInline(para.join("\n"))}</p>` });
+            out.push({ type: "html", html: `<p>${renderInline(para.join("\n"), this.inline)}</p>` });
             i = j;
         }
         return out;
@@ -579,7 +627,7 @@ class Renderer {
         if (name === "p") {
             if (!args) throw this.err("::: p needs a class name, e.g. '::: p home-news-intro'", innerLine - 1);
             const text = inner.map((l) => l.trim()).filter(Boolean).join("\n");
-            return `<p class="${escapeAttr(args)}">${renderInline(text)}</p>`;
+            return `<p class="${escapeAttr(args)}">${renderInline(text, this.inline)}</p>`;
         }
         if (name === "div") {
             if (!args) throw this.err("::: div needs a class name", innerLine - 1);
@@ -634,10 +682,10 @@ class Renderer {
             rows.push(this.splitRow(lines[j] ?? ""));
             j++;
         }
-        const th = head.map((c) => `<th>${renderInline(c)}</th>`).join("");
+        const th = head.map((c) => `<th>${renderInline(c, this.inline)}</th>`).join("");
         const body = rows
             .map((r) => {
-                const cells = head.map((_h, idx) => `<td>${renderInline(r[idx] ?? "")}</td>`).join("");
+                const cells = head.map((_h, idx) => `<td>${renderInline(r[idx] ?? "", this.inline)}</td>`).join("");
                 return `<tr>${cells}</tr>`;
             })
             .join("");
@@ -697,7 +745,7 @@ class Renderer {
                 const complex = itemLines.some((l) => l.trim() === "" || LIST_RE.test(l) || FENCE_RE.test(l));
                 const inner = complex
                     ? this.html(itemLines, line, depth + 1)
-                    : renderInline(itemLines.map((l) => l.trim()).join("\n"));
+                    : renderInline(itemLines.map((l) => l.trim()).join("\n"), this.inline);
                 return `<li>${inner}</li>`;
             })
             .join("\n");
@@ -713,7 +761,11 @@ class Renderer {
  *   include(name)         - returns HTML for {{ns:name}}
  *   sections: { className } - wrap every "## heading" and what follows in <section>
  *   wrapTables            - class name of a <div> to wrap tables in
+ *   autoIds               - give a heading without {#id} the id GitHub gives it (githubSlug)
+ *   codeLink(text)        - a URL for the text of an inline code span, or undefined
+ *   tryIt(fence, code)    - a URL that opens a code block in the IDE, or undefined
  * }
+ * `vars: false` turns variable substitution off, for text that is not ours (the engine's docs).
  * Returns { html, headings, codeBlocks }.
  */
 export function renderMarkdown(source, options = {}) {

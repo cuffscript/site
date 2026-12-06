@@ -74,7 +74,12 @@ export function buildShareUrl(project: ProjectState): string {
 }
 
 function decodeFromHash(): ProjectState | null {
-    const hash = window.location.hash.replace(/^#/, "");
+    return decodeProjectHash(window.location.hash);
+}
+
+/** The project a share link carries in its hash ("#p=..."), or null when there is none or it is damaged. */
+export function decodeProjectHash(rawHash: string): ProjectState | null {
+    const hash = rawHash.replace(/^#/, "");
     const match = /(?:^|&)p=([^&]+)/.exec(hash);
     const encoded = match?.[1];
     if (!encoded) return null;

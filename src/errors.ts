@@ -4,11 +4,13 @@ import { renderHeader } from "./ui/header";
 import { initSmoothScroll } from "./ui/smoothScroll";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { buildHaystack, entryMatches, normaliseQuery } from "./errorSearch";
+import { initRunnables } from "./ui/runnable";
 
 initColorScheme();
 initSmoothScroll();
-renderHeader("errors");
+renderHeader();
 scheduleHighlightCuffBlocks();
+initRunnables();
 
 interface Entry {
     el: HTMLElement;

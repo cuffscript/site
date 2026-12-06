@@ -7,7 +7,7 @@ summary: Pattern literals, tokens, quantifiers, captures, and the text functions
 
 A **pattern** describes text by its shape instead of by exact characters: "three digits, a dash, four digits" rather than one particular phone number. You use patterns to check that text has the right format, to pull values out of text, to find every part of a text that fits, to replace or split text, and to count matches.
 
-Where other languages use regular-expression symbols such as `\d`, `\w`, `^` and `$`, CuffScript uses readable bracket words: `[num]` is one digit, `[let]` is one English letter, `[sp]` is a space. Those words are the *tokens* of the pattern language, and this page introduces them in groups. A pattern is written as a **pattern literal**:
+Where other languages use regular-expression symbols such as `\d`, `\w`, `^` and `$`, CuffScript uses readable bracket words: `[num]` is one digit, `[let]` is one English letter, `[sp]` is a space or a tab. Those words are the *tokens* of the pattern language, and this page introduces them in groups. A pattern is written as a **pattern literal**:
 
 ```cuff
 str phone = "010-1234-5678"

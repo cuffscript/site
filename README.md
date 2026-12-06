@@ -8,7 +8,8 @@
 **Learn and run [CuffScript](https://github.com/cuffscript/cuffscript) in your browser, with nothing to install.**
 
 CuffScript is a small, readable scripting language with a C++ engine. This site is its home on the web. It has an IDE that runs
-the real engine, compiled to WebAssembly, a full language guide, and a reference for every error the engine can raise.
+the real engine, compiled to WebAssembly, a full language guide, the complete reference, runnable examples, and a page for every
+error the engine can raise. Code on every page runs in place with one click.
 
 ```cuff
 func greet(str name) do:
@@ -29,19 +30,29 @@ end
 - **Language guide** ([`/guide/`](https://cuffscript.pages.dev/guide/)): the language from the first program to classes, errors,
   patterns, libraries, embedding and a cookbook of short recipes. Every example in it is run against the real engine before the
   site is built.
+- **Reference** ([`/reference/`](https://cuffscript.pages.dev/reference/)): the language, every built-in and library function,
+  the tools and the limits, taken from the engine's own documentation, with a search that finds a function by its name, its
+  method name or a part of it. Every example in it is run with the real engine when the site is synced.
+- **Examples** ([`/examples/`](https://cuffscript.pages.dev/examples/)): complete programs, from Hello World to small real
+  programs, each runnable in the page or in the IDE.
 - **Error reference** ([`/errors/`](https://cuffscript.pages.dev/errors/)): every error code with what it means, its usual cause
   and fix, and the report the engine prints, searchable by code, name or message. An error in the IDE links straight to it.
+- **Changelog** ([`/changelog/`](https://cuffscript.pages.dev/changelog/)): every release of the engine.
 - **Download** ([`/download/`](https://cuffscript.pages.dev/download/)): the Windows installer, which sets up `cuffc`, the
   `cuffsh` shell, a desktop IDE and the examples, and how to build from source on other systems.
-- **Always in step with the engine:** keywords, library functions, error codes and limits are generated from the engine's own
-  source. A weekly check reports anything in the guide that no longer works.
+- **Runs in place:** a program on any page has a **Run** button that runs it with the real engine right there, and an
+  **Open in IDE** link. Inline code that names a function, a library or an error code links to where it is described.
+- **Always in step with the engine:** keywords, library functions, error codes, limits, the reference pages and the changelog
+  are generated from the engine's own source and documentation. A weekly check reports anything in the guide that no longer
+  works.
 
 ## Built with
 
 - [Vite](https://vitejs.dev/) and TypeScript, with no UI framework
 - [CodeMirror 6](https://codemirror.net/) for the editor
 - [`cuffscript-wasm`](https://www.npmjs.com/package/cuffscript-wasm): the engine compiled to WebAssembly, run in a web worker
-- The guide is written in Markdown and rendered at build time by a small converter of its own
+- The guide is written in Markdown, and the reference is the engine's own Markdown; both are rendered at build time by a small
+  converter of its own
 - Hosted on Cloudflare Pages
 
 ## Running it locally

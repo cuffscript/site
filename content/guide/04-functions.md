@@ -102,7 +102,7 @@ A **scope** is the set of variables that a piece of code can see. CuffScript sco
 4. An **`or_else` handler** runs in a scope of its own. A new name declared in it is local to the handler, and so is the name given by `or_else as`; an existing name can still be assigned.
 5. A **`with` block** has a scope of its own ([Classes and objects](#with)).
 
-The rule that surprises newcomers is that a function does **not** see global variables, not even constants, unless it asks for them. To read or change a variable of the main program, write `global [name]` first (several names can be listed, as in `global a, b`). From that statement to the end of that call, the name means the global variable, whether you read it, assign to it, or use `add`, `remove` and `x[i] = ...` on it. `global` is valid only inside a function. A name that you declare with `set` in the function is a new local that takes precedence over a bridge of the same name.
+The rule that surprises newcomers is that a function does **not** see global variables, not even constants, unless it asks for them. To read or change a variable of the main program, write `global [name]` first (several names can be listed, as in `global a, b`). From that statement to the end of that call, the name means the global variable, whether you read it, assign to it, or use `add`, `remove` and `x[i] = ...` on it. `global` is valid only inside a function. A name that you declare in the function is a new local that takes precedence over a bridge of the same name.
 
 ```cuff
 number counter = 0

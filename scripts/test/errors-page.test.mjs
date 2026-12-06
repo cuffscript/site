@@ -112,10 +112,11 @@ function fakeEngine(extra = {}) {
     return dir;
 }
 
+/** A stand-in cuffc that reports `code` for any program. It is JavaScript (see scripts/lib/cuffc.mjs), so it runs on every OS. */
 function fakeCuffc(code) {
-    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fake-cuffc-")), "cuffc");
-    fs.writeFileSync(file, `#!/bin/sh\necho "ERROR: [${code}] Runtime Error at line 1, column 7" >&2\necho "  | division by zero" >&2\nexit 1\n`);
-    fs.chmodSync(file, 0o755);
+    const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fake-cuffc-")), "cuffc.mjs");
+    const report = `ERROR: [${code}] Runtime Error at line 1, column 7\n  | division by zero\n`;
+    fs.writeFileSync(file, `process.stderr.write(${JSON.stringify(report)});\nprocess.exit(1);\n`);
     return file;
 }
 

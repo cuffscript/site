@@ -38,6 +38,10 @@ export default defineConfig({
                 guide: htmlEntry("guide/index.html"),
                 errors: htmlEntry("errors/index.html"),
                 download: htmlEntry("download/index.html"),
+                // The other reference pages (/reference/<page>/) share this shell; the content plugin adds them.
+                reference: htmlEntry("reference/index.html"),
+                changelog: htmlEntry("changelog/index.html"),
+                examples: htmlEntry("examples/index.html"),
             },
         },
     },

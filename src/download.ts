@@ -7,7 +7,7 @@ import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 
 initColorScheme();
 initSmoothScroll();
-renderHeader("download");
+renderHeader();
 scheduleHighlightCuffBlocks();
 
 const icon = document.getElementById("dl-icon");

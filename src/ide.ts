@@ -20,7 +20,7 @@ function el<T extends HTMLElement>(id: string): T {
 }
 
 initColorScheme();
-renderHeader("ide");
+renderHeader();
 
 const exampleSelect = el<HTMLSelectElement>("example-select");
 const runBtn = el<HTMLButtonElement>("run-btn");
@@ -54,6 +54,8 @@ const project: ProjectState = loadProject();
 const consoleView = new ConsoleView(consoleEl);
 const editor = new EditorManager(editorHost);
 const engine = new CuffEngine();
+// Have the engine loaded by the time Run is pressed.
+CuffEngine.prewarm();
 
 const stdinDiagnostic = el<HTMLElement>("stdin-diagnostic");
 function renderStdinDiagnostic(available: boolean): void {

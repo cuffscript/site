@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnCuffc } from "./cuffc.mjs";
 import { errorTagNumber, findErrorTag } from "./errorTag.mjs";
 
 const readText = (file) => fs.readFileSync(file, "utf8").replace(/\r\n?/g, "\n");
@@ -93,7 +93,7 @@ function runExample(cuffc, source) {
     try {
         const file = path.join(dir, "main.cuff");
         fs.writeFileSync(file, `${source}\n`);
-        const r = spawnSync(cuffc, ["--timeout", "8000", file], { cwd: dir, encoding: "utf8", input: "", timeout: 20000 });
+        const r = spawnCuffc(cuffc, ["--timeout", "8000", file], { cwd: dir, encoding: "utf8", input: "", timeout: 20000 });
         const stderr = (r.stderr ?? "").replace(/\r\n?/g, "\n");
         return { stderr, code: findErrorTag(stderr) };
     } finally {

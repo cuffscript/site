@@ -39,5 +39,5 @@ make
 ```
 
 ::: p home-start-footnote
-For more on the syntax, see the [language guide](/guide/); for the history of changes, see the [CHANGELOG]({{site.changelogUrl}}).
+For more on the syntax, see the [language guide](/guide/) and the [reference](/reference/); for the history of changes, see the [changelog](/changelog/).
 :::

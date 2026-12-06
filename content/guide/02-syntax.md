@@ -48,7 +48,7 @@ Every value has a type. These are the types of the language:
 | `boolean` | True or false | `true`, `false` | it is `false` |
 | `list` | An ordered sequence of values | `["a", "b"]` | it has no elements |
 | `map` | Values under string keys | `{"k": "v"}` | it has no keys |
-| `pattern` | A pattern ([Pattern matching](#patterns)) | `p"[num]+"` | never |
+| `pattern` | A pattern ([Pattern matching](#pattern-basics)) | `p"[num]+"` | never |
 | `object` or a class name | An object made from a class ([Classes and objects](#classes)) | `Player("Ann")` | never |
 | `empty` | No value | `empty` | always |
 | `any` | Any value (the type of a variable or parameter that accepts every type) | `any found = empty` | its value decides |
@@ -235,7 +235,7 @@ print("age: " + 30)   note: a text and a number can't be added; use to_str(30)
 
 **Comparison.** `<`, `>`, `<=` and `>=` compare two numbers or two texts. Texts are compared by their UTF-8 bytes, so `"a" < "B"` is false: every capital letter comes before every lower-case one. Comparing values of different types is an error, and comparisons do not chain (`1 < 2 < 3` compares `true` with `3` and fails).
 
-**Equality.** CuffScript has no `==` or `!=`. Write `is` and `is not`. Values of different types are never equal. Numbers compare by value and texts by content. Lists and maps compare structurally: they are equal when they have the same length or keys and equal elements. Two objects are equal only when they are the very same object, and two patterns when their text and flags are the same. `is` never reads a text as a pattern; to test text against a pattern use `matches` ([Pattern matching](#patterns)), and to ask whether an object belongs to a class use `isa` ([Classes and objects](#inheritance)).
+**Equality.** CuffScript has no `==` or `!=`. Write `is` and `is not`. Values of different types are never equal. Numbers compare by value and texts by content. Lists and maps compare structurally: they are equal when they have the same length or keys and equal elements. Two objects are equal only when they are the very same object, and two patterns when their text and flags are the same. `is` never reads a text as a pattern; to test text against a pattern use `matches` ([Pattern matching](#pattern-basics)), and to ask whether an object belongs to a class use `isa` ([Classes and objects](#inheritance)).
 
 ```cuff
 print(3 < 5, "apple" < "banana", "a" < "B")

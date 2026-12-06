@@ -422,7 +422,7 @@ A library that is left out is unknown to that build, exactly as a name that neve
 
 An `Engine` cannot be copied, and it is not shared between threads: give each thread its own. A script's own calls take frames of the engine's bytecode machine and no native stack, so a script can recurse to the call depth limit even on a thread with a small stack, and a runaway recursion ends with the catchable `StackOverflow` ({{error.StackOverflow}}). The engine measures the stack it really runs on only for the work that does nest inside it, such as an object's `to_str` that shows another object, and ends that with the same error instead of overflowing. Two small pieces of state are shared by every engine in the process and are locked: the table of identifier names, and the random generator behind `DLC:random`, so `random_seed` in one engine changes the sequence that the others see.
 
-The [C++ API reference]({{site.blobUrl}}/docs/reference/cpp-api.md) lists every type and function, and [`examples/embedding`]({{site.blobUrl}}/examples/embedding/README.md) in the repository is a complete host program.
+The [C++ API reference](/reference/cpp-api/) lists every type and function, and [`examples/embedding`]({{site.blobUrl}}/examples/embedding/README.md) in the repository is a complete host program.
 
 ## From any other language: run cuffc {#embedding-cli}
 

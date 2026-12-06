@@ -1,3 +1,5 @@
+// Same key and rule as the early theme script in scripts/lib/site-header.mjs, which sets data-theme before
+// the first paint.
 const STORAGE_KEY = "cuffscript-ide:theme";
 type Theme = "light" | "dark";
 

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- One shell for every reference page: /reference/ and /reference/<page>/ (see scripts/vite-plugin-content.mjs). -->
+    <title><!--@reference:title--></title>
+    <meta name="description" content="<!--@reference:description-->" />
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="<!--@reference:title-->" />
+    <meta property="og:description" content="<!--@reference:description-->" />
+    <meta property="og:site_name" content="CuffScript" />
+    <meta property="og:url" content="<!--@reference:url-->" />
+    <meta property="og:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="<!--@reference:title-->" />
+    <meta name="twitter:description" content="<!--@reference:description-->" />
+    <meta name="twitter:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <div id="site-header-root"></div>
+
+        <main class="guide-shell ref-shell">
+            <nav class="guide-toc ref-toc" id="ref-toc" aria-label="Reference pages">
+                <!--@reference:nav-->
+            </nav>
+
+            <article class="guide-article ref-article">
+                <!--@reference:article-->
+            </article>
+        </main>
+    </div>
+
+    <script type="module" src="/src/reference.ts"></script>
+</body>
+
+</html>

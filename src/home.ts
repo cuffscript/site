@@ -5,11 +5,13 @@ import { initSmoothScroll } from "./ui/smoothScroll";
 import { icons } from "./ui/icons";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { renderNewsFeed } from "./newsFeed";
+import { initRunnables } from "./ui/runnable";
 
 initColorScheme();
 initSmoothScroll();
-renderHeader("home");
+renderHeader();
 scheduleHighlightCuffBlocks();
+initRunnables();
 
 const newsList = document.getElementById("news-list");
 const newsState = document.getElementById("news-state");

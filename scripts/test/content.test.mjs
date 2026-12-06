@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyContent, buildDownloadPage, buildGuide, buildHome, buildVars, loadContext } from "../lib/content.mjs";
+import { applySiteChrome } from "../lib/site-header.mjs";
 import { ContentError } from "../lib/markdown.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -133,9 +134,9 @@ test("download: the installer link follows the engine version", () => {
     assert.ok(!page.bodyHtml.includes("{{"), "a variable was left unfilled");
 });
 
-test("pages without placeholders pass through untouched (e.g. the IDE page)", () => {
+test("pages without placeholders get only the header and the theme script (e.g. the IDE page)", () => {
     const ide = read("ide/index.html");
-    assert.equal(applyContent(ide, ctx), ide);
+    assert.equal(applyContent(ide, ctx, "/ide/index.html"), applySiteChrome(ide, "/ide/index.html"));
 });
 
 test("authoring mistakes fail the build with file:line, not silently", () => {

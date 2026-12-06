@@ -1,5 +1,5 @@
 ---
-group: Reference
+group: Mistakes and limits
 summary: Common mistakes, known limitations, related links
 ---
 
@@ -16,7 +16,7 @@ summary: Common mistakes, known limitations, related links
 | `code is "[num]4"` to test a pattern | `is` only compares values, so this compares with that exact text and is false. | Use `code matches p"[num]4"`. To check only part of a text, use `find(text, p"...")`. |
 | Expecting `or_else` to run when `find` finds nothing | A failed `find` or `match` is not an error; it gives `empty`. | Test the result with `is empty`. |
 | `remove 2 from items` to delete the second element | `remove` takes a **value**, so this removes the first element that equals `2` (an error when there is none). | Use `remove at 2 from items` to remove by position. |
-| `loop repeat number i = 1 ~ length(items)` over a list that may be empty | A range is never empty, so it still runs twice. | Use `loop each item in items do:`. |
+| `loop repeat number i = 1 ~ length(items)` over a list that may be empty | A range is never empty, so it still runs twice. | Use `loop each any item in items do:`. |
 | `0.1 + 0.2 is 0.3` | Decimal fractions are not exact. | Round both sides first with `math_round`. |
 | `number x = input()` | `input()` always returns a `str`, and a variable keeps its declared type. | Convert it with `to_number(input())`. |
 | Storing a value of another type in a variable (`number n = 1`, then `n = "one"`) | A variable keeps the type it was declared with. | Declare it `any` when it has to hold different types. |
@@ -36,11 +36,14 @@ summary: Common mistakes, known limitations, related links
 - **Execution time limit**: to protect the tab from infinite loops, this IDE caps execution time (8 seconds by default; you can always stop a run yourself).
 - **Tasks are not threads**: one thing runs at a time, and a task that never waits holds up all the others. `async` makes waiting cheap; it does not make a calculation faster.
 
+The engine's own list of what the language does not do, and of what surprises people, is [Known limitations](/reference/known-limitations/) in the reference.
+
 ## Related links {#resources}
 
-Everything covered here is also available as {{examples.count}} runnable examples in the IDE's **Load an example** menu. We recommend working through them in order, from the basics.
+Everything covered here is also available as {{examples.count}} runnable examples, on the [examples page](/examples/) and in the IDE's **Load an example** menu. We recommend working through them in order, from the basics.
 
+- [Reference](/reference/): the language, every function of every library, the tools and the limits, defined
+- [Error reference](/errors/): look up what any error code means and how to fix it
+- [Changelog](/changelog/): what changed in each version of the engine
 - [cuffscript: engine and CLI source code]({{site.githubUrl}})
 - [cuffscript-wasm: npm package](https://www.npmjs.com/package/cuffscript-wasm)
-- [CHANGELOG: changes by version]({{site.changelogUrl}})
-- [Error reference](/errors/): look up what any error code means and how to fix it

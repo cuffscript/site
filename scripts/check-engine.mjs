@@ -8,7 +8,8 @@
 //   2. every IDE example in src/examples runs cleanly
 //   3. every library function mentioned in the content (math_*, str_*, ...) exists
 //   4. src/engine/webPolicy.json only blocks libraries that exist
-//   5. (with --engine) src/generated/engine-meta.json and engine-docs.json are still up to date
+//   5. (with --engine) src/generated/ is still up to date: engine-meta.json, engine-docs.json and the
+//      reference pages (whose examples are run again with this cuffc)
 //
 // How a code block is judged is set in its fence info string:
 //   ```cuff                  must run with exit code 0 and print nothing to stderr
@@ -24,10 +25,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { spawnCuffc } from "./lib/cuffc.mjs";
 import { extractCodeBlocks, parseFrontmatter } from "./lib/markdown.mjs";
 import { extractEngineMeta, describeDiff } from "./lib/engine-meta.mjs";
 import { extractEngineDocs, describeDocsDiff } from "./lib/engine-docs.mjs";
+import { extractEngineReference, describeReferenceDiff, readGeneratedReference } from "./lib/engine-reference.mjs";
 import { findErrorTag, errorTagNumber } from "./lib/errorTag.mjs";
 import { engineCandidates as findEngineCandidates } from "./lib/engine-dir.mjs";
 import { releaseUrls } from "./lib/content.mjs";
@@ -72,9 +74,12 @@ const firstLine = (s) => {
     return ((lines[0] ?? "") + (message ? `: ${message}` : "")).slice(0, 200);
 };
 
+// cuffc.exe ends its lines with CRLF on Windows; every check below reads "\n" lines.
+const lf = (s) => (s ?? "").replace(/\r\n?/g, "\n");
+
 function runScript(file, cwd) {
-    const r = spawnSync(cuffc, ["--timeout", "8000", file], { cwd, encoding: "utf8", input: "", timeout: 20000 });
-    return { code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "", timedOut: r.error?.code === "ETIMEDOUT" };
+    const r = spawnCuffc(cuffc, ["--timeout", "8000", file], { cwd, encoding: "utf8", input: "", timeout: 20000 });
+    return { code: r.status, stdout: lf(r.stdout), stderr: lf(r.stderr), timedOut: r.error?.code === "ETIMEDOUT" };
 }
 
 /** `error=` in a fence is an error name (DivisionByZero, survives renumbering) or a tag (E4-006). */
@@ -207,6 +212,17 @@ if (engineDir && fs.existsSync(path.join(engineDir, "engine"))) {
                 fail("src/generated/engine-docs.json", `out of date relative to the engine's docs at ${engineDir}:\n${docsDiff.slice(0, 20).map((d) => `  ${d}`).join("\n")}\nrun: node scripts/sync-engine.mjs ${engineDir}`);
                 metaStatus += ", engine-docs.json OUT OF DATE";
             }
+        }
+
+        // The reference pages and the changelog come from the engine's docs/reference and docs/CHANGELOG.md.
+        const siteConfig = JSON.parse(fs.readFileSync(path.join(root, "src/siteConfig.json"), "utf8"));
+        const freshReference = extractEngineReference(engineDir, fresh, siteConfig, cuffc);
+        const referenceDiff = describeReferenceDiff(readGeneratedReference(path.join(root, "src/generated/reference")), freshReference);
+        if (referenceDiff.length) {
+            fail("src/generated/reference/", `out of date relative to the engine's docs at ${engineDir}:\n${referenceDiff.slice(0, 20).map((d) => `  ${d}`).join("\n")}\nrun: node scripts/sync-engine.mjs ${engineDir}`);
+            metaStatus += ", reference/ OUT OF DATE";
+        } else {
+            metaStatus += `, reference up to date (${freshReference.index.counts.examples} examples run)`;
         }
     } catch (err) {
         fail("engine metadata", `could not read the engine source: ${err.message}`);

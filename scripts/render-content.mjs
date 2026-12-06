@@ -8,20 +8,31 @@ import { fileURLToPath } from "node:url";
 import { applyContent, loadContext } from "./lib/content.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const page = process.argv[2];
-const shells = { home: "index.html", guide: "guide/index.html", errors: "errors/index.html", download: "download/index.html" };
-if (!shells[page]) {
-    console.error("usage: node scripts/render-content.mjs <home|guide|errors|download> [--out <dir>]");
+const page = process.argv[2] ?? "";
+const shells = {
+    home: "index.html",
+    guide: "guide/index.html",
+    errors: "errors/index.html",
+    download: "download/index.html",
+    changelog: "changelog/index.html",
+    examples: "examples/index.html",
+    reference: "reference/index.html",
+};
+// "reference/dlc/math" is a page of the reference: the reference shell, told which page it is.
+const shell = shells[page] ?? (page.startsWith("reference/") ? shells.reference : undefined);
+if (!shell) {
+    console.error("usage: node scripts/render-content.mjs <home|guide|errors|download|changelog|examples|reference|reference/<page>> [--out <dir>]");
     process.exit(2);
 }
 try {
-    const html = applyContent(fs.readFileSync(path.join(root, shells[page]), "utf8"), loadContext(root));
+    const html = applyContent(fs.readFileSync(path.join(root, shell), "utf8"), loadContext(root), `/${page}/index.html`);
     const outIdx = process.argv.indexOf("--out");
     if (outIdx !== -1) {
         const dir = path.resolve(process.argv[outIdx + 1] ?? ".");
         fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, `${page}.html`), html);
-        console.log(`wrote ${path.join(dir, `${page}.html`)}`);
+        const name = `${page.replace(/\//g, "-")}.html`;
+        fs.writeFileSync(path.join(dir, name), html);
+        console.log(`wrote ${path.join(dir, name)}`);
     } else {
         process.stdout.write(html);
     }

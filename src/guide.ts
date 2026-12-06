@@ -3,31 +3,19 @@ import { initColorScheme } from "./ui/colorScheme";
 import { renderHeader } from "./ui/header";
 import { initSmoothScroll } from "./ui/smoothScroll";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
+import { initRunnables } from "./ui/runnable";
+import { initTocSpy } from "./ui/tocSpy";
+import { initCollapsibleToc } from "./ui/collapsibleToc";
 
 initColorScheme();
 initSmoothScroll();
-renderHeader("guide");
+renderHeader();
 scheduleHighlightCuffBlocks();
+initRunnables();
 
-const sections = Array.from(document.querySelectorAll<HTMLElement>(".guide-section"));
-const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".guide-toc a"));
-const linkById = new Map(tocLinks.map((link) => [link.getAttribute("href")?.slice(1), link]));
+initCollapsibleToc(document.getElementById("guide-toc"), "Contents");
 
-function setActive(id: string | null): void {
-    tocLinks.forEach((link) => link.classList.remove("active"));
-    if (!id) return;
-    linkById.get(id)?.classList.add("active");
-}
-
-const observer = new IntersectionObserver(
-    (entries) => {
-        const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActive(visible[0].target.id);
-    },
-    { rootMargin: "-72px 0px -70% 0px", threshold: 0 },
+initTocSpy(
+    Array.from(document.querySelectorAll<HTMLAnchorElement>(".guide-toc a")),
+    Array.from(document.querySelectorAll<HTMLElement>(".guide-section")),
 );
-
-sections.forEach((section) => observer.observe(section));
-if (sections[0]) setActive(sections[0].id);

@@ -7,12 +7,24 @@
 // Everything that can be derived is derived: the guide TOC from the headings,
 // the home page's "docs" grid from the guide's groups, counts from the engine
 // metadata, and the DLC / error-code reference tables from that same metadata.
+// The pages made from the engine's own docs (/reference/, /changelog/) and the
+// examples page are built in reference-pages.mjs.
 
 import fs from "node:fs";
 import path from "node:path";
 import { renderMarkdown, parseFrontmatter, escapeText, escapeAttr, renderInline, ContentError } from "./markdown.mjs";
 import { errorTagNumber } from "./errorTag.mjs";
+import { applySiteChrome } from "./site-header.mjs";
 import { ERROR_CATEGORIES } from "./engine-docs.mjs";
+import {
+    buildChangelogPage,
+    buildExamplesPage,
+    buildReferencePage,
+    loadReference,
+    makeCodeLink,
+    makeTryIt,
+    referenceSlugFromPath,
+} from "./reference-pages.mjs";
 
 const ERROR_RANGES = [
     [1000, "Lexical"],
@@ -61,7 +73,9 @@ export function loadContext(root) {
     const site = readJson(path.join(root, "src/siteConfig.json"));
     // What the engine's docs say about errors and limits (see scripts/lib/engine-docs.mjs).
     const docs = readJson(path.join(root, "src/generated/engine-docs.json"), { errors: [], limits: [] });
-    return { root, meta, policy, site, docs };
+    // The engine's reference pages and changelog (see scripts/lib/engine-reference.mjs); null before the first sync.
+    const reference = loadReference(root);
+    return { root, meta, policy, site, docs, reference };
 }
 
 function dlcNames(meta) {
@@ -114,8 +128,13 @@ export function buildVars(ctx, extra = {}) {
         "engine.keywordCount": ctx.meta.keywords.length + ctx.meta.literals.filter((w) => w !== "empty").length,
         "engine.functionCount": names.reduce((n, d) => n + (ctx.meta.dlc[d]?.functions.length ?? 0), 0),
         "engine.errorCodeCount": ctx.meta.errorCodes.length,
+        // the errors a program can actually raise (the error page lists the reserved codes apart)
+        "errors.raisedCount": ctx.docs.errors.filter((e) => !e.reserved).length,
         "examples.count": countExamples(path.join(ctx.root, "src/examples")),
         "site.newsCount": ctx.site.newsCount,
+        "reference.pageCount": ctx.reference?.index.pages.length ?? 0,
+        "reference.functionCount": Object.keys(ctx.reference?.index.functions ?? {}).length,
+        "changelog.releaseCount": ctx.reference?.index.changelog.length ?? 0,
         // {{error.DivisionByZero}} -> the tag the engine prints for it, e.g. E4-006
         ...Object.fromEntries(ctx.meta.errorCodes.map((e) => [`error.${e.name}`, e.code])),
         ...extra,
@@ -177,7 +196,8 @@ function limitsTableHtml(ctx) {
 }
 
 function errorEntryHtml(e, ctx, vars) {
-    const opts = { file: "src/generated/engine-docs.json", firstLine: 1, vars, wrapTables: "table-scroll" };
+    const codeLink = makeCodeLink(ctx);
+    const opts = { file: "src/generated/engine-docs.json", firstLine: 1, vars, wrapTables: "table-scroll", codeLink, tryIt: makeTryIt(ctx, "reference") };
     const state = e.reserved
         ? '<span class="err-tag err-tag-muted">never raised</span>'
         : e.catchable
@@ -187,14 +207,15 @@ function errorEntryHtml(e, ctx, vars) {
         `<section class="err-entry${e.reserved ? " err-reserved" : ""}" id="${escapeAttr(e.code)}" data-category="${escapeAttr(e.category)}">`,
         `<header class="err-head"><h3><a class="err-code" href="#${escapeAttr(e.code)}">${escapeText(e.code)}</a><span class="err-name">${escapeText(e.name)}</span></h3>` +
             `<span class="err-tags"><span class="err-tag">${escapeText(e.category)}</span>${state}</span></header>`,
-        `<p class="err-meaning">${renderInline(engineDocLinks(e.meaning, ctx))}</p>`,
+        `<p class="err-meaning">${renderInline(engineDocLinks(e.meaning, ctx), { codeLink })}</p>`,
     ];
     if (e.detail) {
         parts.push(`<div class="err-how"><h4>Cause and fix</h4>${renderMarkdown(engineDocLinks(e.detail, ctx), opts).html}</div>`);
     }
     if (e.example) {
         const fence = "```";
-        const md = `${fence}cuff fragment\n${e.example}\n${fence}\n\n${fence}text\n${e.report}\n${fence}`;
+        // `try`: the sync ran it with the real cuffc, so it can run here as it is (it raises this error).
+        const md = `${fence}cuff try\n${e.example}\n${fence}\n\n${fence}text\n${e.report}\n${fence}`;
         parts.push(`<details class="err-example"><summary>A program that raises it, and what the engine prints</summary>${renderMarkdown(md, opts).html}</details>`);
     }
     parts.push("</section>");
@@ -250,6 +271,8 @@ export function buildGuide(ctx) {
     const files = listMarkdown(dir);
     const vars = buildVars(ctx);
     const include = makeInclude(ctx);
+    const codeLink = makeCodeLink(ctx);
+    const tryIt = makeTryIt(ctx, "content");
 
     let lead = "";
     const groups = [];
@@ -266,7 +289,7 @@ export function buildGuide(ctx) {
             continue;
         }
         if (!data.group) throw new ContentError("guide file needs a 'group:' in its front matter", full, 1);
-        const r = renderMarkdown(body, { file: full, firstLine: bodyLine, vars, include, sections: { className: "guide-section" } });
+        const r = renderMarkdown(body, { file: full, firstLine: bodyLine, vars, include, codeLink, tryIt, sections: { className: "guide-section" } });
         const sections = r.headings
             .filter((h) => h.level === 2)
             .map((h) => {
@@ -330,7 +353,8 @@ export function buildHome(ctx, guide) {
     const docs = docsGridHtml(guide);
     const vars = buildVars(ctx, { "docs.count": docs.count });
     const include = makeInclude(ctx);
-    const { changelogUrl } = repoUrls(ctx.site);
+    const codeLink = makeCodeLink(ctx);
+    const tryIt = makeTryIt(ctx, "content");
 
     const cards = [];
     const toc = [];
@@ -342,7 +366,8 @@ export function buildHome(ctx, guide) {
         const type = String(data.type ?? "card");
         const id = data.id ? String(data.id) : undefined;
         const title = String(data.title ?? "");
-        const rendered = renderMarkdown(body, { file: full, firstLine: bodyLine, vars, include, wrapTables: "table-scroll" }).html;
+        const opts = { file: full, firstLine: bodyLine, vars, include, codeLink, tryIt, wrapTables: "table-scroll" };
+        const rendered = type === "links" ? "" : renderMarkdown(body, opts).html;
 
         if (type !== "hero") {
             if (!id) throw new ContentError("home card needs an 'id:' in its front matter", full, 1);
@@ -364,12 +389,29 @@ export function buildHome(ctx, guide) {
                 `<section class="home-card" id="${id}">\n<h2>${renderInline(title)}</h2>\n${rendered}\n` +
                 `<ul class="home-news-list" id="news-list"></ul>\n` +
                 `<p class="home-news-state" id="news-state">Loading…</p>\n` +
-                `<p class="home-news-more">\n<a href="${changelogUrl}" target="_blank" rel="noreferrer">View the full change history →</a>\n</p>\n</section>`,
+                `<p class="home-news-more">\n<a href="/changelog/">View the full change history →</a>\n</p>\n</section>`,
             );
         } else if (type === "docs") {
             cards.push(`<section class="home-card" id="${id}">\n<h2>${renderInline(title)}</h2>\n${rendered}\n${docs.html}\n</section>`);
+        } else if (type === "links") {
+            // Each "### [Title](/url)" and the text under it is one tile, and the whole tile is the link,
+            // so the text itself may not hold a link (no links from inline code either).
+            const tileOpts = { ...opts, codeLink: undefined, tryIt: undefined };
+            const { intro, items } = splitByHeading(body);
+            if (items.length === 0) throw new ContentError("a links card needs '### [Title](/url)' sections", full, bodyLine);
+            const tiles = items.map((it) => {
+                const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(it.title);
+                if (!m) throw new ContentError(`a links card item needs a title of the form '### [Title](/url)', not "${it.title}"`, full, bodyLine);
+                const text = renderMarkdown(it.text, tileOpts).html;
+                if (/<a[\s>]/.test(text)) throw new ContentError(`the text under "${m[1]}" holds a link, but the whole tile is already one`, full, bodyLine);
+                const external = /^https?:\/\//.test(m[2]) ? ' target="_blank" rel="noreferrer"' : "";
+                return `<a class="home-link" href="${escapeAttr(m[2])}"${external}>\n<h3>${renderInline(m[1])}</h3>\n${text}\n</a>`;
+            });
+            cards.push(
+                `<section class="home-card" id="${id}">\n<h2>${renderInline(title)}</h2>\n${renderMarkdown(intro, tileOpts).html}\n` +
+                `<div class="home-links">\n${tiles.join("\n")}\n</div>\n</section>`,
+            );
         } else if (type === "features") {
-            const opts = { file: full, firstLine: bodyLine, vars, include, wrapTables: "table-scroll" };
             const { intro, items } = splitByHeading(body);
             if (items.length === 0) throw new ContentError("a features card needs '### Title' sections", full, bodyLine);
             const tiles = items.map((it) => `<article class="home-feature">\n<h3>${renderInline(it.title)}</h3>\n${renderMarkdown(it.text, opts).html}\n</article>`);
@@ -378,7 +420,6 @@ export function buildHome(ctx, guide) {
                 `<div class="home-features">\n${tiles.join("\n")}\n</div>\n</section>`,
             );
         } else if (type === "faq") {
-            const opts = { file: full, firstLine: bodyLine, vars, include, wrapTables: "table-scroll" };
             const { intro, items } = splitByHeading(body);
             if (items.length === 0) throw new ContentError("a faq card needs '### Question' sections", full, bodyLine);
             const entries = items.map((it) => `<details class="faq-item">\n<summary>${renderInline(it.title)}</summary>\n<div class="faq-answer">\n${renderMarkdown(it.text, opts).html}\n</div>\n</details>`);
@@ -389,7 +430,7 @@ export function buildHome(ctx, guide) {
         } else if (type === "card") {
             cards.push(`<section class="home-card" id="${id}">\n<h2>${renderInline(title)}</h2>\n${rendered}\n</section>`);
         } else {
-            throw new ContentError(`unknown card type "${type}" (hero | news | docs | card | features | faq)`, full, 1);
+            throw new ContentError(`unknown card type "${type}" (hero | news | docs | card | features | faq | links)`, full, 1);
         }
     }
     return { tocHtml: `<div class="home-toc-group">\n<h2>On this page</h2>\n${toc.join("\n")}\n</div>`, cardsHtml: cards.join("\n") };
@@ -401,7 +442,7 @@ export function buildDownloadPage(ctx) {
     const { body, bodyLine } = parseFrontmatter(fs.readFileSync(file, "utf8"), file);
     const vars = buildVars(ctx);
     return {
-        bodyHtml: renderMarkdown(body, { file, firstLine: bodyLine, vars, include: makeInclude(ctx), wrapTables: "table-scroll" }).html,
+        bodyHtml: renderMarkdown(body, { file, firstLine: bodyLine, vars, include: makeInclude(ctx), codeLink: makeCodeLink(ctx), tryIt: makeTryIt(ctx, "content"), wrapTables: "table-scroll" }).html,
         version: ctx.meta.engineVersion,
         installerUrl: vars["download.installerUrl"],
         installerName: vars["download.installerName"],
@@ -420,10 +461,25 @@ const PLACEHOLDERS = {
     "<!--@download:installer-url-->": (b) => escapeAttr(b.download.installerUrl),
     "<!--@download:installer-name-->": (b) => escapeText(b.download.installerName),
     "<!--@download:body-->": (b) => b.download.bodyHtml,
+    "<!--@reference:title-->": (b) => escapeText(b.reference.title),
+    "<!--@reference:description-->": (b) => escapeAttr(b.reference.description),
+    "<!--@reference:url-->": (b) => escapeAttr(`https://cuffscript.pages.dev${b.reference.url}`),
+    "<!--@reference:nav-->": (b) => b.reference.navHtml,
+    "<!--@reference:article-->": (b) => b.reference.articleHtml,
+    "<!--@changelog:nav-->": (b) => b.changelog.navHtml,
+    "<!--@changelog:article-->": (b) => b.changelog.articleHtml,
+    "<!--@examples:nav-->": (b) => b.examples.navHtml,
+    "<!--@examples:article-->": (b) => b.examples.articleHtml,
 };
 
-/** Replaces the @-placeholders in a page shell. Builds lazily: only what is used. */
-export function applyContent(html, ctx) {
+/**
+ * Replaces the @-placeholders in a page shell. Builds lazily: only what is used.
+ * pagePath: the page's URL path ("/reference/dlc/math/index.html"); the reference pages share one shell
+ * (reference/index.html) and are told apart by it. Every page also gets the pre-rendered header and the early
+ * theme script (see site-header.mjs).
+ */
+export function applyContent(html, ctx, pagePath = "/") {
+    html = applySiteChrome(html, pagePath);
     if (!Object.keys(PLACEHOLDERS).some((p) => html.includes(p))) return html;
     const built = {};
     const lazy = {
@@ -438,6 +494,15 @@ export function applyContent(html, ctx) {
         },
         get download() {
             return (built.download ??= buildDownloadPage(ctx));
+        },
+        get reference() {
+            return (built.reference ??= buildReferencePage(ctx, referenceSlugFromPath(pagePath)));
+        },
+        get changelog() {
+            return (built.changelog ??= buildChangelogPage(ctx));
+        },
+        get examples() {
+            return (built.examples ??= buildExamplesPage(ctx));
         },
     };
     let out = html;

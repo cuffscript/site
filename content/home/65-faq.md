@@ -51,7 +51,7 @@ CuffScript suits small programs: text processing and validation, working with li
 
 ### What are DLCs?
 
-DLC is the name for the built-in libraries: {{engine.dlcNames}}. You switch one on with a line such as `use DLC:math`, and from then on its functions, which are named like `math_sqrt`, can be called directly. There are {{engine.dlcCount}} libraries in this version, and the [guide](/guide/#dlc) lists every function in each of them.
+DLC is the name for the built-in libraries: {{engine.dlcNames}}. You switch one on with a line such as `use DLC:math`, and from then on its functions, which are named like `math_sqrt`, can be called directly. There are {{engine.dlcCount}} libraries in this version. The [guide](/guide/#dlc) introduces them, and the [reference](/reference/dlc/) has a page for each, with every function it holds.
 
 ### Can I use it inside my own application?
 
@@ -67,4 +67,4 @@ Yes. CuffScript is open source under the Apache-2.0 license, so you can use it, 
 
 ### Where should I start?
 
-Open the [IDE](/ide/), pick a program from the **Load an example** menu and run it. Then read the [guide](/guide/) from its first page: each page teaches one area and explains the rules before it shows examples.
+Open the [IDE](/ide/), pick a program from the **Load an example** menu and run it. Then read the [guide](/guide/) from its first page: each page teaches one area and explains the rules before it shows examples. When you need the exact rule for something, look it up in the [reference](/reference/).

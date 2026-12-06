@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Regenerates src/generated/engine-meta.json and engine-docs.json from a CuffScript engine checkout.
+// Regenerates src/generated/ from a CuffScript engine checkout: engine-meta.json, engine-docs.json and
+// reference/ (the engine's docs/reference pages and changelog, see scripts/lib/engine-reference.mjs).
 //
 //   node scripts/sync-engine.mjs [engine-dir] [--cuffc path] [--build] [--check] [--clone[=ref]]
 //
@@ -16,11 +17,13 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { extractEngineMeta, verifyAgainstBinary, describeDiff } from "./lib/engine-meta.mjs";
 import { extractEngineDocs, describeDocsDiff } from "./lib/engine-docs.mjs";
+import { extractEngineReference, describeReferenceDiff, readGeneratedReference, writeGeneratedReference } from "./lib/engine-reference.mjs";
 import { engineCandidates } from "./lib/engine-dir.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outFile = path.join(root, "src/generated/engine-meta.json");
 const docsFile = path.join(root, "src/generated/engine-docs.json");
+const referenceDir = path.join(root, "src/generated/reference");
 const siteConfig = JSON.parse(fs.readFileSync(path.join(root, "src/siteConfig.json"), "utf8"));
 
 const args = process.argv.slice(2);
@@ -104,6 +107,26 @@ if (cuffc) {
 } else {
     console.warn("warning: no cuffc binary found — the error page needs the real report of each example, so engine-docs.json is NOT updated.");
 }
+// The engine's reference pages and changelog: /reference/ and /changelog/ on the site.
+let reference = null;
+if (cuffc) {
+    try {
+        reference = extractEngineReference(engineDir, meta, siteConfig, path.resolve(cuffc));
+    } catch (err) {
+        fail(err.message);
+    }
+    const c = reference.index.counts;
+    console.log(`read docs/reference and the changelog: ${c.pages} pages, ${c.examples} examples run (${c.outputs} outputs compared), ${reference.index.changelog.length} releases`);
+    if (reference.warnings.length) {
+        console.warn(`warning: ${reference.warnings.length} thing(s) in the engine's docs could not be linked exactly (the pages are still written):`);
+        for (const w of reference.warnings) console.warn(`  - ${w}`);
+    }
+} else {
+    console.warn("warning: no cuffc binary found — the reference examples must run before they are shown, so src/generated/reference/ is NOT updated.");
+}
+const prevReference = readGeneratedReference(referenceDir);
+const referenceDiff = reference ? describeReferenceDiff(prevReference, reference) : [];
+
 const nextDocs = docs ? `${JSON.stringify(docs, null, 2)}\n` : null;
 const prevDocs = fs.existsSync(docsFile) ? fs.readFileSync(docsFile, "utf8") : null;
 const docsDiff = nextDocs ? describeDocsDiff(prevDocs ? JSON.parse(prevDocs) : null, docs) : [];
@@ -113,12 +136,12 @@ const prev = fs.existsSync(outFile) ? fs.readFileSync(outFile, "utf8") : null;
 const diff = prev ? describeDiff(JSON.parse(prev), meta) : ["(no previous file)"];
 
 if (flag("--check")) {
-    if (prev === next && (nextDocs === null || prevDocs === nextDocs)) {
-        console.log(`engine-meta.json and engine-docs.json are up to date with engine ${meta.engineVersion}`);
+    if (prev === next && (nextDocs === null || prevDocs === nextDocs) && referenceDiff.length === 0) {
+        console.log(`src/generated/ is up to date with engine ${meta.engineVersion}`);
         process.exit(0);
     }
     console.error("src/generated/ is OUT OF DATE relative to the engine:");
-    for (const l of [...diff, ...docsDiff]) console.error(`  ${l}`);
+    for (const l of [...diff, ...docsDiff, ...referenceDiff]) console.error(`  ${l}`);
     console.error("Run: node scripts/sync-engine.mjs <engine-dir>   then review content/ for anything affected.");
     process.exit(1);
 }
@@ -132,6 +155,12 @@ if (nextDocs !== null) {
         for (const l of docsDiff.slice(0, 30)) console.log(`  ${l}`);
         if (docsDiff.length > 30) console.log(`  ... and ${docsDiff.length - 30} more`);
     }
+}
+if (reference && referenceDiff.length) {
+    writeGeneratedReference(referenceDir, reference);
+    console.log(`wrote ${path.relative(root, referenceDir)}/`);
+    for (const l of referenceDiff.slice(0, 30)) console.log(`  ${l}`);
+    if (referenceDiff.length > 30) console.log(`  ... and ${referenceDiff.length - 30} more`);
 }
 console.log(prev === next ? `engine-meta.json unchanged (engine ${meta.engineVersion})` : `wrote ${path.relative(root, outFile)} (engine ${meta.engineVersion})`);
 if (prev !== next) for (const l of diff) console.log(`  ${l}`);

@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { spawnSync } from "node:child_process";
+import { spawnCuffc } from "./cuffc.mjs";
 import { formatErrorTag, findErrorTag } from "./errorTag.mjs";
 
 function readText(file) {
@@ -182,7 +182,7 @@ function runCuffc(cuffc, script) {
     try {
         const file = path.join(dir, "probe.cuff");
         fs.writeFileSync(file, script);
-        const r = spawnSync(cuffc, ["--timeout", "5000", file], { cwd: dir, encoding: "utf8" });
+        const r = spawnCuffc(cuffc, ["--timeout", "5000", file], { cwd: dir, encoding: "utf8" });
         return { code: r.status, stderr: r.stderr ?? "", stdout: r.stdout ?? "" };
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });

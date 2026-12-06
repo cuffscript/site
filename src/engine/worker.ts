@@ -87,6 +87,10 @@ function loadModule(): Promise<CuffScriptModule> {
     return modulePromise;
 }
 
+// Start loading the engine as soon as the worker exists, not when the first run arrives: workers are made
+// ahead of time (see engine.ts), so the run finds it ready. A failure is reported by the run that awaits it.
+loadModule().catch(() => undefined);
+
 function removeTree(mod: CuffScriptModule, path: string): void {
     for (const entry of mod.FS.readdir(path)) {
         if (entry === "." || entry === "..") continue;

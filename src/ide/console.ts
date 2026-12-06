@@ -1,6 +1,11 @@
 export class ConsoleView {
     private lineCount = 0;
     private pendingInput: HTMLInputElement | null = null;
+    // Lines wait here and reach the page together, once per frame: a program that prints thousands of
+    // lines would otherwise make the browser lay the console out (and scroll it) once per line.
+    private pending: DocumentFragment | null = null;
+    private flushFrame = 0;
+    private flushTimer: number | undefined;
 
     constructor(private container: HTMLElement) {
         this.renderEmpty();
@@ -11,13 +16,39 @@ export class ConsoleView {
     }
 
     clear(): void {
+        this.cancelFlush();
+        this.pending = null;
         this.lineCount = 0;
         this.pendingInput = null;
         this.renderEmpty();
     }
 
+    // Puts the waiting lines on the page now (and scrolls to them).
+    flush(): void {
+        this.cancelFlush();
+        if (!this.pending) return;
+        const lines = this.pending;
+        this.pending = null;
+        if (this.container.querySelector(":scope > .console-empty")) this.container.innerHTML = "";
+        this.container.appendChild(lines);
+        this.container.scrollTop = this.container.scrollHeight;
+    }
+
+    private scheduleFlush(): void {
+        if (this.flushFrame || this.flushTimer !== undefined) return;
+        // The next frame, or soon after if the page is in the background and frames are paused.
+        this.flushFrame = requestAnimationFrame(() => this.flush());
+        this.flushTimer = window.setTimeout(() => this.flush(), 100);
+    }
+
+    private cancelFlush(): void {
+        if (this.flushFrame) cancelAnimationFrame(this.flushFrame);
+        if (this.flushTimer !== undefined) window.clearTimeout(this.flushTimer);
+        this.flushFrame = 0;
+        this.flushTimer = undefined;
+    }
+
     private appendLine(text: string, className?: string, linkErrorCode = false): void {
-        if (this.lineCount === 0) this.container.innerHTML = "";
         const line = document.createElement("div");
         if (className) line.className = className;
         const tag = linkErrorCode ? /\[E(\d{1,2})-(\d{3})\]/.exec(text) : null;
@@ -39,9 +70,9 @@ export class ConsoleView {
         } else {
             line.textContent = text.length > 0 ? text : "\u00A0";
         }
-        this.container.appendChild(line);
+        (this.pending ??= document.createDocumentFragment()).appendChild(line);
         this.lineCount += 1;
-        this.container.scrollTop = this.container.scrollHeight;
+        this.scheduleFlush();
     }
 
     stdout(text: string): void {
@@ -59,6 +90,7 @@ export class ConsoleView {
     // Shows a focused inline input line at the bottom of the console; calls
     // onSubmit with whatever was typed once the person presses Enter.
     requestInput(onSubmit: (value: string) => void): void {
+        this.flush();
         if (this.lineCount === 0) this.container.innerHTML = "";
 
         const row = document.createElement("div");

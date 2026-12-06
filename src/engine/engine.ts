@@ -13,6 +13,9 @@ export interface RunOptions {
     stdin?: string;
     mode?: RunMode;
     timeoutMs?: number;
+    // false: input() reads the end of input instead of asking the person (for programs run in a page,
+    // where there is no console to type into). Default: ask, when the page allows it.
+    interactive?: boolean;
 }
 
 export interface RunCallbacks {
@@ -30,6 +33,49 @@ export interface RunCallbacks {
 }
 
 const DEFAULT_TIMEOUT_MS = 8000;
+
+// Every run gets a fresh worker (a fresh engine), so nothing one program did can leak into the next. Making
+// one means fetching and compiling the engine, so one is kept ready ahead of time: the page asks for it
+// with prewarm(), and a new one is made, when the page is idle, after each run that used the last.
+let spareWorker: Worker | null = null;
+let refillScheduled = false;
+
+function createWorker(): Worker {
+    return new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+}
+
+function takeWorker(): Worker {
+    const worker = spareWorker ?? createWorker();
+    spareWorker = null;
+    worker.onerror = null;
+    return worker;
+}
+
+function makeSpare(): void {
+    if (spareWorker) return;
+    const worker = createWorker();
+    // A spare that fails to start is dropped; the next run makes its own worker and reports the error.
+    worker.onerror = () => {
+        worker.terminate();
+        if (spareWorker === worker) spareWorker = null;
+    };
+    spareWorker = worker;
+}
+
+function whenIdle(fn: () => void): void {
+    // Safari has no requestIdleCallback.
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fn, { timeout: 2000 });
+    else setTimeout(fn, 200);
+}
+
+function scheduleSpare(): void {
+    if (spareWorker || refillScheduled) return;
+    refillScheduled = true;
+    whenIdle(() => {
+        refillScheduled = false;
+        makeSpare();
+    });
+}
 
 export class CuffEngine {
     private worker: Worker | null = null;
@@ -50,10 +96,15 @@ export class CuffEngine {
         return this.activeId !== null;
     }
 
-    run(options: RunOptions, callbacks: RunCallbacks): void {
-        this.stop();
+    // Gets a worker with the engine loaded ready for the next run, when the page is idle.
+    static prewarm(): void {
+        scheduleSpare();
+    }
 
-        this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    run(options: RunOptions, callbacks: RunCallbacks): void {
+        this.halt();
+
+        this.worker = takeWorker();
         this.worker.onmessage = (event: MessageEvent<WorkerEvent>) => this.handleMessage(event.data);
         this.worker.onerror = (event: ErrorEvent) => {
             callbacks.onFatal?.(event.message || "An unknown error occurred in the worker.");
@@ -66,7 +117,7 @@ export class CuffEngine {
         this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
         let stdinBuffer: SharedArrayBuffer | undefined;
-        if (this.isInteractive) {
+        if (this.isInteractive && options.interactive !== false) {
             stdinBuffer = createStdinBuffer();
             this.stdinChannel = openStdinChannel(stdinBuffer);
         } else {
@@ -95,6 +146,12 @@ export class CuffEngine {
     }
 
     stop(): void {
+        const wasRunning = this.activeId !== null;
+        this.halt();
+        if (wasRunning) scheduleSpare();
+    }
+
+    private halt(): void {
         this.clearTimeoutHandle();
         this.worker?.terminate();
         this.worker = null;
@@ -137,6 +194,7 @@ export class CuffEngine {
             case "done":
                 this.clearTimeoutHandle();
                 this.activeId = null;
+                scheduleSpare();
                 this.callbacks?.onDone?.({
                     success: event.success,
                     error: event.error,
@@ -147,6 +205,7 @@ export class CuffEngine {
             case "fatal":
                 this.clearTimeoutHandle();
                 this.activeId = null;
+                scheduleSpare();
                 this.callbacks?.onFatal?.(event.message);
                 break;
         }
