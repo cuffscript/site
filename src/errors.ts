@@ -55,8 +55,10 @@ function apply(): void {
         reservedGroup.open = tokens.length > 0 && shownReserved > 0;
     }
     empty.hidden = shown !== 0;
-    const total = entries.length;
-    status.textContent = tokens.length === 0 && !category ? "" : `${shown} of ${total} errors`;
+    // Counted like the filter chips: the errors a program can raise. Reserved codes that matched are added on.
+    const raised = entries.filter((e) => !reservedGroup?.contains(e.el)).length;
+    const reserved = shownReserved ? ` + ${shownReserved} reserved` : "";
+    status.textContent = tokens.length === 0 && !category ? "" : `${shown - shownReserved} of ${raised} errors${reserved}`;
 }
 
 search.addEventListener("input", apply);

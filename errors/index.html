@@ -33,12 +33,14 @@
                     <a href="/guide/#error-report">guide</a>.</p>
 
                 <div class="err-tools" role="search">
-                    <input id="err-search" class="err-search" type="search" autocomplete="off" spellcheck="false"
-                        placeholder="E4-006, DivisionByZero, division by zero…" aria-label="Search errors" />
+                    <div class="err-search-row">
+                        <input id="err-search" class="err-search" type="search" autocomplete="off" spellcheck="false"
+                            placeholder="E4-006, DivisionByZero, division by zero…" aria-label="Search errors" />
+                        <p class="err-status" id="err-status" aria-live="polite"></p>
+                    </div>
                     <div class="err-chips" id="err-chips" role="group" aria-label="Filter by kind of error">
                         <!--@errors:filters-->
                     </div>
-                    <p class="err-status" id="err-status" aria-live="polite"></p>
                 </div>
 
                 <div id="err-list">

@@ -1061,32 +1061,51 @@ pre {
     max-width: none;
 }
 
+/* One panel that holds the search, its result count and the filters; it stays under the header while
+   the list scrolls. */
 .err-tools {
     position: sticky;
-    top: 56px;
+    top: 12px;
     z-index: 5;
-    margin: 0 -8px 24px;
-    padding: 12px 8px 10px;
+    margin: 8px 0 32px;
+    padding: 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+/* Covers the gap above the stuck panel, so the list does not show through it. */
+.err-tools::before {
+    content: "";
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    bottom: 100%;
+    height: 14px;
     background: var(--bg);
-    border-bottom: 1px solid var(--border);
+}
+
+.err-search-row {
+    position: relative;
 }
 
 .err-search {
     width: 100%;
     box-sizing: border-box;
-    padding: 10px 14px;
+    padding: 10px 120px 10px 14px;
     font: inherit;
     font-size: 15px;
     color: var(--text);
-    background: var(--bg-elevated);
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius);
 }
 
 .err-search:focus {
-    outline: 2px solid var(--accent);
-    outline-offset: -1px;
-    border-color: transparent;
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .err-chips {
@@ -1128,15 +1147,32 @@ pre {
     opacity: 0.8;
 }
 
+/* "12 of 73 errors", inside the right end of the search field while a search or filter is on. */
 .err-status {
-    min-height: 1.2em;
-    margin: 8px 0 0;
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    margin: 0;
     font-size: 12.5px;
     color: var(--text-muted);
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.err-status:empty {
+    display: none;
 }
 
 .err-group {
     margin-bottom: 36px;
+}
+
+/* The groups are set apart by their spacing and the line under each heading; a line above it as well
+   would draw a stray divider under the search panel. */
+.err-group > h2 {
+    border-top: 0;
+    padding-top: 0;
 }
 
 .err-count {
@@ -1284,7 +1320,8 @@ pre {
     }
 
     .err-tools {
-        top: 52px;
+        top: 8px;
+        padding: 10px;
     }
 }
 
