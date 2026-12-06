@@ -3,7 +3,7 @@ name: Engine compatibility
 # Does the site's content still work with the CuffScript engine?
 # Runs every Monday, on demand, and when content / examples / scripts change.
 # If it fails, the engine moved on: follow the pointers in the log, then see
-# content/README.md ("엔진이 새 버전이 되면"). Nothing here needs `npm install`.
+# MAINTAINING.md ("Staying compatible with the engine"). Nothing here needs `npm install`.
 
 on:
     schedule:

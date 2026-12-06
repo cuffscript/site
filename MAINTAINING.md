@@ -102,16 +102,132 @@ populated), or use `npm link`.
 
 ## Content
 
-Write and edit the guide and the landing page in `content/` — see
-[`content/README.md`](content/README.md) (in Korean) for the syntax and the
-common tasks. In short: one Markdown file per guide group / landing-page card;
-the table of contents, the landing page's "docs" grid and the reference tables
-are generated; counts such as "10 libraries" are variables (`{{engine.dlcCount}}`)
-instead of numbers typed by hand.
+The text of the guide and the landing page is the Markdown in `content/`; nothing is written in HTML by
+hand. With `npm run dev` running, saving a `.md` file reloads the browser.
 
-`vite.config.ts` loads `scripts/vite-plugin-content.mjs`, which fills the
-`<!--@guide:...-->` / `<!--@home:...-->` placeholders in the page shells. To
-look at the generated HTML without Vite: `npm run content -- guide`.
+```
+content/
+  guide/
+    _lead.md           the guide's title and first paragraph
+    01-start.md ...    one file = one group of the table of contents (file name order = contents order)
+  home/
+    00-hero.md ...     one file = one landing-page card (file name order = page order)
+  download.md          the text of /download/
+```
+
+### Common tasks
+
+| To | Do this |
+|---|---|
+| Fix a sentence | Edit the `.md` file and save |
+| Add a guide section | Add `## Title {#english-id}` in a group file; the table of contents follows |
+| Add a guide group | Create `content/guide/NN-name.md` with `group:` at the top; the contents and the landing page's docs grid follow |
+| Add a landing-page card | Create `content/home/NN-name.md` with `id:` and `title:`; the sidebar follows |
+| Reorder | Change the number at the start of the file name |
+| Fix `/errors/`, `/reference/` or `/changelog/` | Not written here: they come from the engine's `docs/`. Fix the engine's docs, then `npm run update:engine` |
+| Fix `/examples/` | It shows the IDE examples (`src/examples/`); each description is the example's leading `note:` lines |
+| Add an IDE example | Add `src/examples/NN_name.cuff` (several files: `NN_name/main.cuff` and the others). Menu text in `src/examples/labels.json` (made from the file name if missing) |
+| Block a library in the browser | Add `"name": "reason"` to `blockedDlcs` in `src/engine/webPolicy.json` |
+
+### Front matter
+
+```
+---
+group: Functions                  # guide: the group's name in the table of contents
+summary: Defining functions, ...  # guide: the description on the landing page's docs card (optional)
+home: false                       # guide: leave the group off the landing page
+---
+```
+
+A landing-page card has `id:` and `title:`, and optionally `toc:` (a shorter name for the sidebar) and
+`type:` (`hero`, `news`, `docs`, `features`, `faq` or `links`; omitted, it is a plain card):
+
+- `faq`: each `### Question` becomes an item that opens on click, with the text under it as the answer.
+- `features`: each `### Title` becomes a tile (text and a short program); its `cuff` and `output` blocks are checked too.
+- `links`: each `### [Title](/url)` becomes a tile that is one link, so the text under it may hold no link (the build stops).
+
+### Syntax
+
+Ordinary Markdown, plus:
+
+| Write | Result |
+|---|---|
+| `## Title {#id}` | A guide section (`#id` in the URL). A shorter name in the contents: `{#id toc="Short"}` |
+| `` `code` `` `**bold**` `*italic*` `[link](url)` | Inline markup. An outside link (`https://`) opens in a new tab |
+| A table with `\|` columns | A table; write `\|` for a literal bar in a cell |
+| `::: callout Title` … `:::` | A blue note box; `::: warn Title` is the red one |
+| `::: p class` … `:::` | A paragraph with that class |
+| A line that starts with `<` | Passed through as HTML (buttons and the like) |
+
+Code is always escaped, so write `<year:[num]4>` as it is.
+
+Inline code links itself: an error code (`` `E4-025` ``) goes to its entry on the error page, a function
+name with `_` or written as a call (`` `math_sqrt` ``, `` `print(x)` ``) to its row in the reference, and
+`` `DLC:math` `` to that library's page. A single word without `_` (`count`) is often a plain word and is
+not linked, and nothing in a heading or inside a link is.
+
+### Code blocks are run by the engine
+
+`npm run check:engine` runs every `cuff` block with the real engine. Mark a block that is wrong on purpose,
+or only a fragment:
+
+````
+```cuff                        must run and exit with status 0
+```cuff error=DivisionByZero   must fail with this error (a name is better than a code such as E4-006)
+```cuff fragment               needs context around it: not run
+```cuff skip                   not run (uses the network, for example)
+````
+
+A block that runs (not `fragment` or `skip`) gets **Run** (in the page, with the real engine) and **Open
+in IDE** on the site, unless it uses a library the browser blocks (`filesystem`).
+
+An `output` block right after a code block is compared with what the engine really prints, and readers
+see it as the result. A program that prints nothing without failing passes on its exit status alone, so
+give every example whose result matters an `output` block.
+
+````
+```cuff
+print(1 + 2)
+```
+
+```output
+3
+```
+````
+
+### Values filled in at build time
+
+`{{name}}` in the text becomes the real value when the site is built (not inside code blocks or inline
+code). Never type such numbers by hand: they go stale when the engine or the examples change.
+
+| Name | Value |
+|---|---|
+| `{{engine.dlcCount}}` / `{{engine.dlcNames}}` | How many libraries there are / their names (`math, string, ...`) |
+| `{{engine.functionCount}}` / `{{engine.errorCodeCount}}` | How many built-in functions / error codes |
+| `{{errors.raisedCount}}` | How many errors a program can raise (the count on the error page) |
+| `{{reference.functionCount}}` / `{{reference.pageCount}}` | Functions described in the reference (with the built-ins) / reference pages |
+| `{{changelog.releaseCount}}` | Releases in the changelog |
+| `{{error.Name}}` | The code the engine prints for that error (`{{error.DivisionByZero}}`); never write the code itself |
+| `{{examples.count}}` | How many IDE examples there are |
+| `{{engine.keywords}}` / `{{engine.keywordCount}}` | The reserved words (formatted as code) / how many |
+| `{{docs.count}}` | How many guide groups there are (landing page only) |
+| `{{site.githubUrl}}` `{{site.blobUrl}}` `{{site.cloneUrl}}` `{{site.changelogUrl}}` `{{site.repoName}}` | Repository addresses (`src/siteConfig.json`) |
+
+To fill values inside a code block, use a `vars` fence (` ```vars `). A line of its own can also become a
+whole table:
+
+| Line | Result |
+|---|---|
+| `{{engine:dlc-reference}}` | Every function, library by library (ones blocked in the IDE are marked) |
+| `{{engine:error-codes}}` | Every error code (collapsible) |
+| `{{engine:limits}}` | The engine's limits, read from its `limits.md` |
+
+What a check cannot catch is a rule explained in words (the scope rules, say). When the engine's
+CHANGELOG changes one, fix the text; explaining each rule in one place and linking to it elsewhere keeps
+that to one edit.
+
+`vite.config.ts` loads `scripts/vite-plugin-content.mjs`, which fills the `<!--@...-->` placeholders in the
+page shells. To look at the generated HTML without Vite: `npm run content -- guide`.
 
 ## Staying compatible with the engine
 

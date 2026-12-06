@@ -70,9 +70,8 @@ npm test
 
 ## Contributing
 
-Corrections to the guide are welcome: the text lives in [`content/`](content/) as Markdown (writing guide in
-[`content/README.md`](content/README.md), in Korean). For how the site is built and how it follows new engine releases, see
-[`MAINTAINING.md`](MAINTAINING.md). Bugs in the language itself belong in the
+Corrections to the guide are welcome: the text lives in [`content/`](content/) as Markdown. How to write it, how the site is built and how it
+follows new engine releases are in [`MAINTAINING.md`](MAINTAINING.md). Bugs in the language itself belong in the
 [engine repository](https://github.com/cuffscript/cuffscript).
 
 ## License
