@@ -118,6 +118,10 @@ Every function a script can call, with the page that describes it. Functions mar
 | [`math_trunc`](/reference/dlc/math/#math_trunc) | `DLC:math` | `trunc` |
 | [`network_get`](/reference/dlc/network/#network_get) | `DLC:network` |  |
 | [`network_post`](/reference/dlc/network/#network_post) | `DLC:network` |  |
+| [`pack_decode`](/reference/dlc/pack/#pack_decode) | `DLC:pack` |  |
+| [`pack_encode`](/reference/dlc/pack/#pack_encode) | `DLC:pack` |  |
+| [`pack_length`](/reference/dlc/pack/#pack_length) | `DLC:pack` |  |
+| [`pack_size`](/reference/dlc/pack/#pack_size) | `DLC:pack` |  |
 | [`path_basename`](/reference/dlc/path/#path_basename) | `DLC:path` |  |
 | [`path_dirname`](/reference/dlc/path/#path_dirname) | `DLC:path` |  |
 | [`path_extension`](/reference/dlc/path/#path_extension) | `DLC:path` |  |

@@ -7,7 +7,7 @@ summary: "Short, complete recipes for everyday jobs: lists, text, patterns, fail
 
 Each recipe is a complete program that runs as shown, and the output under it is what the engine really printed: the site runs every one of them against the engine whenever it is updated. Paste one into the [IDE](/ide/) to change it and see what happens. If a word in a recipe is new, the chapter that explains it is in the table of contents on the left; the recipes themselves are kept short and explain only what is not obvious.
 
-Two recipes, in "Files, JSON and time", write a file and need `DLC:filesystem`, which this browser IDE does not allow. Run those with the `cuffc` command on your own computer.
+Three recipes, in "Files, JSON and time", write a file and need `DLC:filesystem`, which this browser IDE does not allow. Run those with the `cuffc` command on your own computer.
 
 ## Numbers and lists {#cookbook-numbers}
 
@@ -580,6 +580,21 @@ file_remove("data.json")
 
 ```output
 85 true
+```
+
+**Store numbers in a binary file and read one back** (two bytes each, little-endian; see [`DLC:pack`](#dlc-pack))
+
+```cuff
+use DLC:pack
+use DLC:filesystem
+file_write("scores.bin", pack_encode(["u16le", "u16le", "u16le"], [900, 850, 770]))
+str data = file_read("scores.bin")
+print(file_size("scores.bin"), pack_decode("u16le", data, 3))
+file_remove("scores.bin")
+```
+
+```output
+6 850
 ```
 
 **Time a piece of work**

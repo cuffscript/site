@@ -451,7 +451,7 @@ A field that holds the separator, a quote or a line break is written between quo
 
 ### `DLC:hash` {#dlc-hash}
 
-Hashes, message authentication codes, encodings and checksums, so a program can fingerprint data, sign it, or exchange it with other systems. A function that takes data takes a `str` and uses its UTF-8 bytes. A hash comes back as lowercase hexadecimal text.
+Hashes, message authentication codes, encodings and checksums, so a program can fingerprint data, sign it, or exchange it with other systems. A function that takes data takes a `str` and uses its bytes (the UTF-8 of its text, or whatever bytes `file_read` gave), or a list of whole numbers from 0 to 255. A hash comes back as lowercase hexadecimal text.
 
 `DLC:hash` is **not an audited cryptographic library**. Its functions are checked against the published test vectors, but nobody has reviewed them as security code, it makes no random numbers (a salt or a key has to come from elsewhere), and only `hash_equal` compares in constant time.
 
@@ -488,6 +488,48 @@ true false
 aGVsbG8= hello 6869
 [72, 105] Hi
 ```
+
+### `DLC:pack` {#dlc-pack}
+
+Numbers and bytes laid out the way binary formats lay them out: the headers of BMP, WAV and PNG files, network messages, the records a C program writes. A **format** lists the fields in order, and every field says how many bytes it takes, what it holds and, when it is wider than one byte, in which byte order, so a format gives the same bytes on every machine. Like `DLC:hash`, the library works on bytes: data is a `str` that holds them (as `file_read` gives them) or a list of whole numbers from 0 to 255, and what it writes is a `str` of bytes.
+
+| Function | Result |
+|---|---|
+| `pack_encode(format, values)` | The bytes of the values, laid out by the format, as a `str`. For a format of one field, `values` is that field's value; for a list of fields, a list with a value for each field that takes one. |
+| `pack_decode(format, data [, position])` | The values the format reads from `data`, starting at byte `position` (counted from 1, the first byte when left out). Bytes after the format are not read, so a header can be read from the start of a whole file. |
+| `pack_size(format)` | How many bytes the format takes. |
+| `pack_length(data)` | How many bytes `data` holds. `length` counts characters, which is a different number for bytes that are not ASCII text. |
+
+A format is a field name, or a list of them:
+
+| Field | Bytes | Holds |
+|---|---|---|
+| `u8`, `i8` | 1 | A whole number from 0 to 255, or from -128 to 127 |
+| `u16`, `i16`, `u32`, `i32`, `u64`, `i64` + `le` or `be` | 2, 4, 8 | Unsigned or signed whole numbers; a 64-bit field holds up to 2<sup>53</sup>, the whole numbers a `number` keeps exactly |
+| `f32`, `f64` + `le` or `be` | 4, 8 | A float; `f32` rounds to the nearest one it can hold |
+| `bytesN` | N | Exactly N bytes |
+| `strN` | N | Text of at most N bytes, padded with zero bytes |
+| `padN` | N | No value: N zero bytes written, N bytes skipped |
+
+`le` (little-endian, least significant byte first) is the order of BMP, WAV and ZIP files; `be` (big-endian) is the network byte order of IP and TCP and the order of PNG. There is no field in the machine's own order. Nothing is wrapped or rounded away unless the program chose it: a number outside its field, a 64-bit value past 2<sup>53</sup> and a float that is NaN or infinite raise `InvalidArgumentValue` ({{error.InvalidArgumentValue}}), and so do a field name the library does not know and data that ends before the format does.
+
+```cuff
+use DLC:pack, DLC:hash
+
+list header = ["bytes4", "u32le", "u16le", "pad2"]
+str bytes = pack_encode(header, ["DATA", 1000, 7])
+print(hash_hex_encode(bytes), pack_size(header), pack_length(bytes))
+print(pack_decode(header, bytes))
+print(pack_decode("u16le", bytes, 9), pack_decode("u16be", bytes, 9))
+```
+
+```output
+44415441e803000007000000 12 12
+["DATA", 1000, 7]
+7 1792
+```
+
+The same two bytes are 7 when read little-endian and 1792 (7 × 256) when read big-endian. Records of one format are read one after another by moving the position on by `pack_size`, and a field whose size the data gives (a length, then that many bytes) is read in two steps, the second format made from what the first read. The positions of `pack_decode` count bytes, but the indexes and slices of a `str` count characters, so take a piece of binary data with a `bytesN` field rather than with `data[a~b]`. The [pack reference](/reference/dlc/pack/) has every rule; writing the bytes to a file needs `DLC:filesystem`, so it works with `cuffc` and not in this browser.
 
 ### `DLC:path` {#dlc-path}
 

@@ -856,7 +856,7 @@
       "catchable": true,
       "detail": "There is no library by that name. The message lists the libraries that exist.",
       "example": "use DLC:nothing",
-      "report": "[E5-004] Module Error at line 1, column 5\n  |\n1 | use DLC:nothing\n  |     ^^^ unknown DLC library 'DLC:nothing'\n\n  hint: available libraries: DLC:math, DLC:string, DLC:time, DLC:datetime, DLC:random, DLC:list, DLC:map, DLC:convert, DLC:json, DLC:network, DLC:filesystem, DLC:csv, DLC:hash, DLC:path, DLC:hardware"
+      "report": "[E5-004] Module Error at line 1, column 5\n  |\n1 | use DLC:nothing\n  |     ^^^ unknown DLC library 'DLC:nothing'\n\n  hint: available libraries: DLC:math, DLC:string, DLC:time, DLC:datetime, DLC:random, DLC:list, DLC:map, DLC:convert, DLC:json, DLC:network, DLC:filesystem, DLC:csv, DLC:hash, DLC:pack, DLC:path, DLC:hardware"
     },
     {
       "code": "E5-005",

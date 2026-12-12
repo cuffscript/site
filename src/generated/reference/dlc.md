@@ -38,6 +38,7 @@ A function whose first argument is the value it works on can also be called as a
 | filesystem | `use DLC:filesystem` | 13 | [filesystem](/reference/dlc/filesystem/) |
 | csv | `use DLC:csv` | 4 | [csv](/reference/dlc/csv/) |
 | hash | `use DLC:hash` | 17 | [hash](/reference/dlc/hash/) |
+| pack | `use DLC:pack` | 4 | [pack](/reference/dlc/pack/) |
 | path | `use DLC:path` | 10 | [path](/reference/dlc/path/) |
 | hardware | `use DLC:hardware` | 11 | [hardware](/reference/dlc/hardware/) |
 
@@ -49,8 +50,9 @@ All functions are also listed together in the [function index](/reference/functi
   `E4-005`, a value of the right type that the function does not accept `E4-025`, and a division by zero
   `E4-006`. All of these can be caught with `or_else`.
 - Functions return new values and never change their arguments. A list or map you pass in comes back unchanged.
-- Strings are measured and indexed in characters (Unicode code points), not bytes. [`DLC:hash`](/reference/dlc/hash/) is the exception: it
-  works on bytes, which is what hashes and encodings are defined on.
+- Strings are measured and indexed in characters (Unicode code points), not bytes. [`DLC:hash`](/reference/dlc/hash/) and
+  [`DLC:pack`](/reference/dlc/pack/) are the exceptions: they work on bytes, which is what hashes, encodings and binary formats are defined
+  on.
 
 ## Libraries that reach outside the program
 

@@ -119,7 +119,7 @@ print(i, squared)
 
 `print(a, b, ...)` writes its arguments separated by single spaces and ends the line. A text is written as it is, and any other value in its display form ([Text and f-strings](#text)). `print()` with no arguments writes an empty line, and an empty text argument still takes its place between the spaces.
 
-`input()` reads one line from the standard input and gives it back as a `str`, without its line ending. `input("Name? ")` writes the prompt first. When the input is used up it returns the empty string, so a loop that reads until it sees a blank line also stops at the end of the input. In the IDE, the input comes from the stdin tab.
+`input()` reads one line from the standard input and gives it back as a `str`, without its line ending. `input("Name? ")` writes the prompt first. A byte order mark at the start of the first line it reads (as Notepad can save one) is dropped. When the input is used up it returns the empty string, so a loop that reads until it sees a blank line also stops at the end of the input. In the IDE, the input comes from the stdin tab.
 
 ```cuff skip
 str answer = input("Name? ")
