@@ -114,6 +114,17 @@ print(0.1 + 0.2 is 0.3, math_round(0.1 + 0.2, 10) is 0.3)
 false true
 ```
 
+The same is why `math_round(x, digits)` can surprise: it rounds the number as it is stored, exactly. `2.675` is stored as a little less than 2.675, so it rounds down, while `0.125` is stored exactly and its half rounds away from zero.
+
+```cuff
+use DLC:math
+print(math_round(2.675, 2), math_round(0.125, 2), math_round(-0.125, 2))
+```
+
+```output
+2.67 0.13 -0.13
+```
+
 The bit functions and the base functions work on the whole numbers from `0` to `9007199254740991` (2^53 - 1), the ones that a `number` holds exactly. A negative number, a fraction or a larger one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}), and so does a left shift that would push a bit past the 53rd, so no bit is lost silently. There are no negative numbers, so `math_bit_not` takes the width to complement in. The language has no hexadecimal or binary literals: `math_from_base` reads them from text and `math_to_base` writes them. Each of the nine is also a method: `12.bit_and(10)`, `255.to_base(16)`, `"ff".from_base(16)`.
 
 ```cuff
@@ -385,7 +396,7 @@ not a number
 
 ### `DLC:json` {#dlc-json}
 
-`to_json(value [, indent])` turns a value into JSON text, compact by default or pretty-printed with `indent` spaces per level (0 to 10). `from_json(text)` reads JSON text back. JSON objects, arrays, strings, numbers, `true`, `false` and `null` map to `map`, `list`, `str`, `number`, `boolean` and `empty`. `from_json` follows the JSON standard strictly, so common variants such as trailing commas, single quotes and unquoted keys are rejected with `InvalidArgumentValue` ({{error.InvalidArgumentValue}}), and the message names the position where the text went wrong. A `match` value cannot be converted; copy the captures you need into a list or map first.
+`to_json(value [, indent])` turns a value into JSON text, compact by default or pretty-printed with `indent` spaces per level (0 to 10). `from_json(text)` reads JSON text back. JSON objects, arrays, strings, numbers, `true`, `false` and `null` map to `map`, `list`, `str`, `number`, `boolean` and `empty`. A number is written exactly, so it reads back as the same number but may show more digits than `print` does: `0.1 + 0.2` is `0.30000000000000004` in JSON and `0.3` in `print`. `from_json` follows the JSON standard strictly, so common variants such as trailing commas, single quotes and unquoted keys are rejected with `InvalidArgumentValue` ({{error.InvalidArgumentValue}}), and the message names the position where the text went wrong. A `match` value cannot be converted; copy the captures you need into a list or map first.
 
 ```cuff
 use DLC:json

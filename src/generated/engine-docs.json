@@ -1100,7 +1100,7 @@
       "name": "HTTP response size",
       "value": "8 MiB",
       "raises": "E4-028",
-      "description": "The largest response `DLC:network` accepts."
+      "description": "The largest response `DLC:network` accepts, as the body and, separately, as its status line, headers and trailers."
     },
     {
       "name": "HTTP redirects",
