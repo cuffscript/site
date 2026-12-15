@@ -276,6 +276,7 @@ Every call returns an `Engine::Outcome`: `success` says whether it finished, `er
 | `networkEnabled` | Whether `DLC:network` calls are allowed | `true` |
 | `allowPrivateNetworkTargets` | Whether `DLC:network` may reach loopback, private and other non-public addresses | `false` |
 | `filesystemEnabled` | Whether `DLC:filesystem` calls are allowed | `true` |
+| `allowRead`, `allowWrite` | Folders and files outside `rootDir` that `DLC:filesystem` may read, or read and change (`std::vector<std::string>`); a script names them by absolute paths ([Modules and libraries](#dlc-filesystem)) | none |
 | `collectCycles` | Whether the engine frees, as a program runs, lists, maps and objects that refer only to each other. Off, they wait for `collectCycles()` or the engine's end | `true` |
 | `hardware` | The parts of the device that `DLC:hardware` reaches, each a function of the host ([below](#embedding-hardware)) | none |
 | `arguments` | What the program's [`args()`](#args-exit) gives, in order (`std::vector<std::string>`, UTF-8). `cuffc` puts there every argument after the script | empty |
@@ -414,7 +415,7 @@ A device that has no use for `DLC:network` or `DLC:hardware` can build the engin
 g++ -std=c++17 -DCUFF_EXCLUDE_DLC_NETWORK -DCUFF_EXCLUDE_DLC_HARDWARE -I/path/to/cuffscript -o host host.cpp
 ```
 
-A library that is left out is unknown to that build, exactly as a name that never existed: `use DLC:network` is {{error.UnknownDLC}}, with the libraries that are there in its hint, and its functions and methods do not exist. Its code is not in the binary. `Engine::Options` keeps every field in every build, so the same host source compiles against either; a field of a library that is not there is simply not read. `DLC:convert` cannot be left out, because its functions are built-ins, and a name that is not one of the libraries that can be left out stops the build. The same choice is made for the `cuffc` program with `make EXCLUDE_DLC="network hardware"`, and what each library costs in size is listed in the [building notes]({{site.blobUrl}}/docs/contributing/building.md#leaving-libraries-out).
+A library that is left out is unknown to that build, exactly as a name that never existed: `use DLC:network` is {{error.UnknownDLC}}, with the libraries that are there in its hint, and its functions and methods do not exist. Its code is not in the binary. `Engine::Options` keeps every field in every build, so the same host source compiles against either; a field of a library that is not there is simply not read. `DLC:convert` cannot be left out, because its functions are built-ins, and a name that is not one of the libraries that can be left out stops the build. The same choice is made for the `cuffc` program with `make EXCLUDE_DLC="network hardware"`; the options are in the [building notes]({{site.blobUrl}}/docs/contributing/building.md#leaving-libraries-out).
 
 ### Parsing only, memory and threads
 
@@ -434,6 +435,8 @@ A program in Python, Go, Rust or any other language does not need bindings. Star
 | `--max-steps <n>` | Stop after this many loop passes plus function calls (`0` is unlimited) |
 | `--no-network` | Switch `DLC:network` off |
 | `--no-filesystem` | Switch `DLC:filesystem` off |
+| `--allow-read <path>` | Let `DLC:filesystem` read this folder or file too, by its absolute path (may be repeated) |
+| `--allow-write <path>` | The same, and also create, change and delete there (may be repeated) |
 | `--root <dir>` | Let `use ... from` load modules anywhere under this folder (by default, only from the script's own folder) |
 | `--allow-private-network` | Let `DLC:network` reach loopback, private and other non-public addresses |
 | `--hardware` | Give `DLC:hardware` this computer's battery, temperature and beep |
@@ -472,8 +475,8 @@ If the scripts are yours, the defaults are fine. If they come from users, decide
 |---|---|---|
 | A script that never ends | Run the module in a worker and terminate it on a timer | Set `timeoutMs` and `maxSteps` (`--timeout`, `--max-steps`) |
 | Reaching the network | A browser cannot open raw connections; the module cannot be configured | `networkEnabled = false`, and leave `allowPrivateNetworkTargets` off (`--no-network`) |
-| Reading and writing files | Only the in-memory file system exists; check the source for `use DLC:filesystem` if you want to refuse it | `filesystemEnabled = false`, and a narrow `rootDir` (`--no-filesystem`, `--root`) |
+| Reading and writing files | Only the in-memory file system exists; check the source for `use DLC:filesystem` if you want to refuse it | `filesystemEnabled = false`, or a narrow `rootDir` with nothing in `allowRead` and `allowWrite` (`--no-filesystem`, `--root`) |
 | Reaching the device's parts | No part is supplied in a browser | Only the parts you put in `Options::hardware`; `--hardware` gives a computer's own |
 | Memory and CPU as a whole | The browser's limits, and the memory cap built into the module | Process-level limits from your operating system |
 
-The engine's own protections, such as the sandbox root, the blocked private network addresses and the budgets, reduce what a script can do, but they are not a promise that hostile code is harmless, so they belong together with limits that your platform applies to the process. The project's [security policy]({{site.blobUrl}}/SECURITY.md) says what the engine does and does not protect against.
+The engine's own protections, such as the sandbox root, the blocked private network addresses and the budgets, reduce what a script can do, but they are not a promise that hostile code is harmless, so they belong together with limits that your platform applies to the process. The engine's guide to [running untrusted scripts]({{site.blobUrl}}/docs/guide/untrusted-scripts.md) says what to switch off and limit, and what the engine does and does not protect against.

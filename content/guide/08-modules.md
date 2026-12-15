@@ -309,6 +309,7 @@ Functions on lists. They follow a functional style: they **return a new list** a
 | Function | Result |
 |---|---|
 | `list_sort(xs)` | A copy in ascending order. The elements must be all numbers or all texts |
+| `list_sort_by(xs, key)` | A copy of a list of maps or objects, in ascending order of the value each has under `key` (a key of the maps, or a field of the objects) |
 | `list_reverse(xs)` | A copy in reverse order |
 | `list_unique(xs)` | A copy with later duplicates removed |
 | `list_join(xs, separator)` | The elements of a list of texts joined with `separator` (convert other values with `to_str` first) |
@@ -334,6 +335,23 @@ print(list_join(score_strs, ", "))
 [1, 2, 2, 5, 8, 9] [2, 9, 1, 8, 2, 5] [5, 2, 8, 1, 9]
 27 4.5 [1, 2, 3] [1, 2, 3, 4, 5]
 5, 2, 8, 1, 9, 2
+```
+
+`list_sort_by` sorts records. The values under the key must be all numbers or all texts. Items with equal values keep their order, so a list is sorted by two things by sorting twice, the less important one first; for the largest first, reverse the result.
+
+```cuff
+use DLC:list
+
+list people = [{"name": "Dana", "age": 31}, {"name": "Mia", "age": 24}, {"name": "Ben", "age": 31}]
+loop each map person in people.sort_by("name").sort_by("age") do:
+    print(person["name"], person["age"])
+end
+```
+
+```output
+Mia 24
+Ben 31
+Dana 31
 ```
 
 ### `DLC:map` {#dlc-map}
@@ -478,6 +496,7 @@ Hashes, message authentication codes, encodings and checksums, so a program can 
 | `hash_hex_encode(data)`, `hash_hex_decode(text)` | Base16: two lowercase digits per byte. Decoding takes either case and needs an even number of digits. |
 | `hash_base64_encode(data)`, `hash_base64_decode(text)` | Base64 with `=` padding. Decoding accepts the text with or without its padding. |
 | `hash_base64url_encode(data)`, `hash_base64url_decode(text)` | The URL-safe Base64: `-` and `_` in place of `+` and `/`, written without padding, as JSON Web Tokens and URLs use it. |
+| `hash_url_encode(data)`, `hash_url_decode(text)` | Percent-encoding, for a value inside a URL: everything but ASCII letters, digits, `-`, `.`, `_` and `~` becomes `%XX`. Encode each value, not the whole URL. Decoding leaves a `+` as it is. |
 | `hash_to_bytes(text)`, `hash_from_bytes(bytes)` | The bytes of a `str` as a list of numbers, and a `str` made of those bytes. |
 
 Text that is not valid Base64 or hexadecimal, and a number outside a limit, raise `InvalidArgumentValue` ({{error.InvalidArgumentValue}}).
@@ -490,6 +509,7 @@ print(hash_crc32("123456789"), hash_md5(""))
 print(hash_equal("secret", "secret"), hash_equal("secret", "Secret"))
 print(hash_base64_encode("hello"), hash_base64_decode("aGVsbG8="), hash_hex_encode("hi"))
 print(hash_to_bytes("Hi"), hash_from_bytes([72, 105]))
+print(hash_url_encode("salt & pepper"), hash_url_decode("100%25"))
 ```
 
 ```output
@@ -498,6 +518,7 @@ cbf43926 d41d8cd98f00b204e9800998ecf8427e
 true false
 aGVsbG8= hello 6869
 [72, 105] Hi
+salt%20%26%20pepper 100%
 ```
 
 ### `DLC:pack` {#dlc-pack}
@@ -577,27 +598,37 @@ a/c/d true false
 
 ### `DLC:network` {#dlc-network}
 
-`network_get(url)` and `network_post(url, body [, content_type])` are backed by a working HTTP/1.1 client and return a map shaped like `{"status", "ok", "body"}`. Only plain HTTP is supported, and `https://` is not quietly downgraded to plain text: it is an error right away. A connection failure, a DNS failure or a timeout is a `NetworkRequestFailed` ({{error.NetworkRequestFailed}}) runtime error, which `or_else` can catch. A request made inside a task lets the other tasks run until its answer comes ([Async functions and tasks](#async)), and only a limited number of requests are under way at once while the rest wait their turn. Requests to addresses that are not on the public internet (loopback, private, link-local and cloud metadata addresses, shared and benchmarking ranges, multicast and reserved addresses, and IPv6 addresses that carry one of them) are blocked by default to prevent server-side request forgery (`cuffc --allow-private-network` lifts this, so a script can talk to a server on the same machine); the check is made on every address a name resolves to, at each redirect. A URL with a space, a line break or another control character in it is refused instead of being sent. A host that runs untrusted code can turn the library off completely with `Engine::Options::networkEnabled = false` (or `cuffc --no-network`); see [Embedding](#embedding-cpp).
+`network_get(url)`, `network_post(url, body [, content_type])` and `network_request(method, url [, headers [, body]])` are backed by a working HTTP/1.1 client. Each returns a map with four keys: `"status"` (a number), `"ok"` (whether the status is from 200 to 299), `"body"` (a text) and `"headers"` (a map of the response's headers, with their names in lowercase). Only plain HTTP is supported, and `https://` is not quietly downgraded to plain text: it is an error right away. A connection failure, a DNS failure or a timeout is a `NetworkRequestFailed` ({{error.NetworkRequestFailed}}) runtime error, which `or_else` can catch. A request made inside a task lets the other tasks run until its answer comes ([Async functions and tasks](#async)), and only a limited number of requests are under way at once while the rest wait their turn. Requests to addresses that are not on the public internet (loopback, private, link-local and cloud metadata addresses, shared and benchmarking ranges, multicast and reserved addresses, and IPv6 addresses that carry one of them) are blocked by default to prevent server-side request forgery (`cuffc --allow-private-network` lifts this, so a script can talk to a server on the same machine); the check is made on every address a name resolves to, at each redirect. A URL with a space, a line break or another control character in it is refused instead of being sent. A host that runs untrusted code can turn the library off completely with `Engine::Options::networkEnabled = false` (or `cuffc --no-network`); see [Embedding](#embedding-cpp).
 
 ```cuff
 use DLC:network
 
 map res = network_get("http://example.com") or_else do:
     print("Request failed: the network may be blocked, or this IDE environment may be the limit")
-    res = {"status": 0, "ok": false, "body": ""}
+    res = {"status": 0, "ok": false, "body": "", "headers": {}}
 end
 if res["ok"] do:
     print(res["body"])
 end
 ```
 
+`network_request` is the general form. The method is `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, in capitals, and the headers are a map from names to texts. The headers that say how the message is carried (`Host`, `Content-Length` and their like) are the library's to write, and giving one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}). When a redirect leads to another host or port, headers such as `Authorization` and `Cookie` are not sent on. Nothing is encrypted, so send a password or a token only over a network you trust. To put a text into a URL, encode it with `hash_url_encode` ([`DLC:hash`](#dlc-hash)).
+
+```cuff skip
+use DLC:network, DLC:json
+
+map headers = {"Authorization": "Bearer my-token", "Content-Type": "application/json"}
+map saved = network_request("PUT", "http://example.com/items/7", headers, to_json({"name": "bolt", "count": 12}))
+print(saved["status"])
+```
+
 ::: warn What about this browser IDE?
-The behavior above is for the native `cuffc`. The IDE on this page compiles CuffScript to WebAssembly and runs it inside a browser tab, and a browser doesn't let a script open arbitrary TCP sockets at all. So it is safest to assume that `network_get` and `network_post` calls end in a failure that `or_else` has to catch in this IDE. To see real network requests, run a locally built `cuffc`.
+The behavior above is for the native `cuffc`. The IDE on this page compiles CuffScript to WebAssembly and runs it inside a browser tab, and a browser doesn't let a script open arbitrary TCP sockets at all. So it is safest to assume that every request ends in a failure that `or_else` has to catch in this IDE. To see real network requests, run a locally built `cuffc`.
 :::
 
 ### `DLC:filesystem` {#dlc-filesystem}
 
-These functions read and write real local files and folders next to the script. Every path is confined to **the same sandbox root** that `use ... from` uses to find modules (the folder the script is in, or a `--root` set by the host), so an attempt to escape with an absolute path or `../` is rejected with `FilesystemAccessDenied` ({{error.FilesystemAccessDenied}}) before anything is touched. Symbolic links that point outside the root are rejected too, and so is a path that ends at a link to nothing, so a write cannot create a file wherever such a link points.
+These functions read and write real local files and folders next to the script. Every path is confined to **the same sandbox root** that `use ... from` uses to find modules (the folder the script is in, or a `--root` set by the host), so an attempt to escape with an absolute path or `../` is rejected with `FilesystemAccessDenied` ({{error.FilesystemAccessDenied}}) before anything is touched. Links that point outside the root are rejected too, and so is a path through a link to nothing, so a write cannot create a file wherever such a link points.
 
 | Function | Result |
 |---|---|
@@ -666,6 +697,8 @@ true false
 old is a folder
 false true true
 ```
+
+**Files outside the folder.** A script that works on files somewhere else needs the permission of whoever runs it: `cuffc --allow-read <path>` lets it read a folder or a file outside its own, and `--allow-write <path>` lets it create, change and delete there as well. Each may be given more than once, and the script names those files by their absolute paths. Changing what may only be read is `FilesystemAccessDenied`, and `use ... from` is not affected. A host sets `Engine::Options::allowRead` and `allowWrite` ([Embedding](#embedding-cpp)).
 
 ::: warn It is blocked outright in this browser IDE
 Unlike `DLC:network`, this is not "mostly fails" but a firm block. Instead of leaving each file operation as a failure for `or_else` to catch, this IDE refuses to run at all, with an immediate error, if `use DLC:filesystem` appears anywhere in the code. The sandbox "file system" on this page is a virtual store that holds the other tabs of this IDE project, so letting code read and write it would only be confusing. In a locally installed `cuffc` it works normally unless you pass `--no-filesystem`.

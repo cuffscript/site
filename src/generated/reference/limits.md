@@ -46,7 +46,7 @@ Two limits are off unless the host or the person running the script sets them:
 | Time | `--timeout <ms>` | `timeoutMs` | [`E6-002`](/errors/#E6-002) |
 
 A step is one loop iteration or one function call. The clock is checked every so often rather than at every
-step, so a run can overshoot its timeout slightly. See [Security](https://github.com/cuffscript/cuffscript/blob/main/SECURITY.md) for why a host that runs
+step, so a run can overshoot its timeout slightly. See [Running untrusted scripts](https://github.com/cuffscript/cuffscript/blob/main/docs/guide/untrusted-scripts.md#time-and-memory) for why a host that runs
 untrusted scripts should always set both.
 
 ## Stack and recursion

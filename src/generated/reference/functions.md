@@ -54,6 +54,8 @@ Every function a script can call, with the page that describes it. Functions mar
 | [`hash_sha256`](/reference/dlc/hash/#hash_sha256) | `DLC:hash` |  |
 | [`hash_sha512`](/reference/dlc/hash/#hash_sha512) | `DLC:hash` |  |
 | [`hash_to_bytes`](/reference/dlc/hash/#hash_to_bytes) | `DLC:hash` |  |
+| [`hash_url_decode`](/reference/dlc/hash/#hash_url_decode) | `DLC:hash` |  |
+| [`hash_url_encode`](/reference/dlc/hash/#hash_url_encode) | `DLC:hash` |  |
 | [`hw_analog`](/reference/dlc/hardware/#hw_analog) | `DLC:hardware` |  |
 | [`hw_battery`](/reference/dlc/hardware/#hw_battery) | `DLC:hardware` |  |
 | [`hw_beep`](/reference/dlc/hardware/#hw_beep) | `DLC:hardware` |  |
@@ -74,6 +76,7 @@ Every function a script can call, with the page that describes it. Functions mar
 | [`list_range`](/reference/dlc/list/#list_range) | `DLC:list` |  |
 | [`list_reverse`](/reference/dlc/list/#list_reverse) | `DLC:list` | `reverse` |
 | [`list_sort`](/reference/dlc/list/#list_sort) | `DLC:list` | `sort` |
+| [`list_sort_by`](/reference/dlc/list/#list_sort_by) | `DLC:list` | `sort_by` |
 | [`list_sum`](/reference/dlc/list/#list_sum) | `DLC:list` | `sum` |
 | [`list_unique`](/reference/dlc/list/#list_unique) | `DLC:list` | `unique` |
 | [`map_entries`](/reference/dlc/map/#map_entries) | `DLC:map` | `entries` |
@@ -118,6 +121,7 @@ Every function a script can call, with the page that describes it. Functions mar
 | [`math_trunc`](/reference/dlc/math/#math_trunc) | `DLC:math` | `trunc` |
 | [`network_get`](/reference/dlc/network/#network_get) | `DLC:network` |  |
 | [`network_post`](/reference/dlc/network/#network_post) | `DLC:network` |  |
+| [`network_request`](/reference/dlc/network/#network_request) | `DLC:network` |  |
 | [`pack_decode`](/reference/dlc/pack/#pack_decode) | `DLC:pack` |  |
 | [`pack_encode`](/reference/dlc/pack/#pack_encode) | `DLC:pack` |  |
 | [`pack_length`](/reference/dlc/pack/#pack_length) | `DLC:pack` |  |

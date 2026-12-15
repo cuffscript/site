@@ -895,12 +895,12 @@
       "code": "E5-008",
       "name": "FilesystemAccessDenied",
       "category": "Module",
-      "meaning": "A file path that resolves outside the allowed directory.",
+      "meaning": "A file path that resolves outside what the script is allowed to use.",
       "reserved": false,
       "catchable": true,
-      "detail": "A file path given to a `DLC:filesystem` function leaves the allowed folder or is absolute. Use a relative path below the script's folder.",
+      "detail": "A file path given to a `DLC:filesystem` function leaves the script's folder, or is an absolute path that the host has not allowed, or changes what may only be read. Use a relative path below the script's folder, or run the script with [`--allow-read` or `--allow-write`](dlc/filesystem.md#files-outside-the-folder).",
       "example": "use DLC:filesystem\nprint(file_read(\"../x\"))",
-      "report": "[E5-008] Module Error at line 2, column 7\n  |\n2 | print(file_read(\"../x\"))\n  |       ^^^^^^^^^ DLC:filesystem's file_read(\"../x\") reaches outside the sandboxed root\n\n  hint: use a path relative to, and inside, the script's directory (or the host's configured rootDir)"
+      "report": "[E5-008] Module Error at line 2, column 7\n  |\n2 | print(file_read(\"../x\"))\n  |       ^^^^^^^^^ DLC:filesystem's file_read(\"../x\") reaches outside what the script is allowed to use\n\n  hint: use a path relative to, and inside, the script's directory (or --root), or an absolute path that the host allows with --allow-read or --allow-write"
     },
     {
       "code": "E6-001",

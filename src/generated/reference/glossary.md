@@ -94,7 +94,7 @@ The words this documentation uses in a particular way, in alphabetical order. Ea
 
 **REPL / shell.** `cuffsh`, the interactive shell: it reads an entry, runs it in one long-lived session and prints the result. See [`cuffsh`](/reference/cuffsh/).
 
-**sandbox.** The folder that modules and `DLC:filesystem` may reach: the script's own folder, or the `--root` the host chose. See [Modules](https://github.com/cuffscript/cuffscript/blob/main/docs/guide/modules.md#the-sandbox).
+**sandbox.** The folder that modules and `DLC:filesystem` may reach: the script's own folder, or the `--root` the host chose; for `DLC:filesystem` also what `--allow-read` and `--allow-write` add. See [Modules](https://github.com/cuffscript/cuffscript/blob/main/docs/guide/modules.md#the-sandbox).
 
 **self.** Inside a method, the object the method was called on. A field is always reached as `self.name`.
 

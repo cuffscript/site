@@ -30,14 +30,14 @@ A function whose first argument is the value it works on can also be called as a
 | time | `use DLC:time` | 3 | [time](/reference/dlc/time/) |
 | datetime | `use DLC:datetime` | 5 | [datetime](/reference/dlc/datetime/) |
 | random | `use DLC:random` | 5 | [random](/reference/dlc/random/) |
-| list | `use DLC:list` | 8 | [list](/reference/dlc/list/) |
+| list | `use DLC:list` | 9 | [list](/reference/dlc/list/) |
 | map | `use DLC:map` | 5 | [map](/reference/dlc/map/) |
 | convert | `use DLC:convert` | 3 | [convert](/reference/dlc/convert/) |
 | json | `use DLC:json` | 2 | [json](/reference/dlc/json/) |
-| network | `use DLC:network` | 2 | [network](/reference/dlc/network/) |
+| network | `use DLC:network` | 3 | [network](/reference/dlc/network/) |
 | filesystem | `use DLC:filesystem` | 13 | [filesystem](/reference/dlc/filesystem/) |
 | csv | `use DLC:csv` | 4 | [csv](/reference/dlc/csv/) |
-| hash | `use DLC:hash` | 17 | [hash](/reference/dlc/hash/) |
+| hash | `use DLC:hash` | 19 | [hash](/reference/dlc/hash/) |
 | pack | `use DLC:pack` | 4 | [pack](/reference/dlc/pack/) |
 | path | `use DLC:path` | 10 | [path](/reference/dlc/path/) |
 | hardware | `use DLC:hardware` | 11 | [hardware](/reference/dlc/hardware/) |
@@ -57,7 +57,7 @@ All functions are also listed together in the [function index](/reference/functi
 ## Libraries that reach outside the program
 
 [`DLC:network`](/reference/dlc/network/) and [`DLC:filesystem`](/reference/dlc/filesystem/) touch the real world, so a host that runs
-scripts it did not write should confine them or switch them off. The [security policy](https://github.com/cuffscript/cuffscript/blob/main/SECURITY.md) explains what each
+scripts it did not write should confine them or switch them off. [Running untrusted scripts](https://github.com/cuffscript/cuffscript/blob/main/docs/guide/untrusted-scripts.md) explains what each
 one can do and what protects it.
 
 [`DLC:hardware`](/reference/dlc/hardware/) reaches the device itself, and works the other way round: it reaches nothing unless the host
