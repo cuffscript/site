@@ -20,11 +20,16 @@ Eight entry points, each its own folder so they build to clean URLs:
 - `/reference/` and `/reference/<page>/` — `reference/index.html` / `src/reference.ts` — the engine's
   own reference documentation (`docs/reference/` in the engine repository): the language, every built-in
   and library function, the tools and the limits, with a search box on the overview. Nothing here is
-  written for the site: see [The reference and the changelog](#the-reference-and-the-changelog).
+  written for the site: see [The reference](#the-reference).
   Every page shares the one shell; `scripts/vite-plugin-content.mjs` adds the others to the build as
   virtual pages (and serves them in `npm run dev`), so a page the engine adds needs no change here.
-- `/changelog/` — `changelog/index.html` / `src/changelogPage.ts` — every release of the engine, from its
-  `docs/CHANGELOG.md`.
+- `/changelog/` — `changelog/index.html` / `src/changelogPage.ts` — every release of the engine. The
+  browser reads the engine's `docs/CHANGELOG.md` from GitHub as the page opens (`src/changelogSource.ts`,
+  shared with the landing page's news card) and renders it with `scripts/lib/changelog-render.mjs`, so a
+  release appears without rebuilding the site, and the site keeps no copy of the file. The text is rendered
+  with the Markdown renderer's `untrusted` option: no raw HTML blocks, only `<sup>`, `<sub>`, `<kbd>` and
+  `<br>` without attributes, and only links to the web, mail or this site. Links are rewritten as on the
+  reference, and a file a release names is linked as it was in that release's tag.
 - `/examples/` — `examples/index.html` / `src/examplesPage.ts` — the IDE's example programs
   (`src/examples/`), each runnable in the page. They are read by the same rules as the IDE's menu
   (`listExampleProjects` in `scripts/lib/reference-pages.mjs` mirrors `src/examples/discover.ts`, and a
@@ -124,7 +129,8 @@ content/
 | Add a guide group | Create `content/guide/NN-name.md` with `group:` at the top; the contents and the landing page's docs grid follow |
 | Add a landing-page card | Create `content/home/NN-name.md` with `id:` and `title:`; the sidebar follows |
 | Reorder | Change the number at the start of the file name |
-| Fix `/errors/`, `/reference/` or `/changelog/` | Not written here: they come from the engine's `docs/`. Fix the engine's docs, then `npm run update:engine` |
+| Fix `/errors/` or `/reference/` | Not written here: they come from the engine's `docs/`. Fix the engine's docs, then `npm run update:engine` |
+| Fix `/changelog/` | Fix the engine's `docs/CHANGELOG.md` and push it: the page reads it from GitHub, with nothing to rebuild |
 | Fix `/examples/` | It shows the IDE examples (`src/examples/`); each description is the example's leading `note:` lines |
 | Add an IDE example | Add `src/examples/NN_name.cuff` (several files: `NN_name/main.cuff` and the others). Menu text in `src/examples/labels.json` (made from the file name if missing) |
 | Block a library in the browser | Add `"name": "reason"` to `blockedDlcs` in `src/engine/webPolicy.json` |
@@ -206,7 +212,6 @@ code). Never type such numbers by hand: they go stale when the engine or the exa
 | `{{engine.functionCount}}` / `{{engine.errorCodeCount}}` | How many built-in functions / error codes |
 | `{{errors.raisedCount}}` | How many errors a program can raise (the count on the error page) |
 | `{{reference.functionCount}}` / `{{reference.pageCount}}` | Functions described in the reference (with the built-ins) / reference pages |
-| `{{changelog.releaseCount}}` | Releases in the changelog |
 | `{{error.Name}}` | The code the engine prints for that error (`{{error.DivisionByZero}}`); never write the code itself |
 | `{{examples.count}}` | How many IDE examples there are |
 | `{{engine.keywords}}` / `{{engine.keywordCount}}` | The reserved words (formatted as code) / how many |
@@ -246,7 +251,7 @@ The site follows the engine instead of being updated by hand:
   listed example that raises another code stops the sync). If a built `cuffc` is
   next to it, every function is also checked against the real binary. Code highlighting and the generated
   reference tables follow automatically. With a `cuffc` it also writes `src/generated/reference/`: see
-  [below](#the-reference-and-the-changelog).
+  [below](#the-reference).
 - `npm run check:engine -- --cuffc ../cuffscript/cuffc` runs every `cuff` code
   block in `content/` and every IDE example against the real engine, compares
   documented output, checks that functions mentioned in the text exist, and
@@ -258,16 +263,17 @@ The site follows the engine instead of being updated by hand:
   carries a program the IDE can open.
 - `.github/workflows/engine-compat.yml` runs both against the engine's `main`
   branch every week, so drift is reported without anyone remembering to look.
-- The live "latest news" card on the landing page reads the engine's
-  `docs/CHANGELOG.md` from GitHub in the browser (`src/newsFeed.ts`).
+- The live "latest news" card on the landing page and the `/changelog/` page read the engine's
+  `docs/CHANGELOG.md` from GitHub in the browser (`src/changelogSource.ts`), so they need no sync.
+  `npm test` renders the changelog of an engine checkout, if there is one next to the site, and checks
+  its links with the rest.
 - Libraries the browser IDE refuses to run (currently `filesystem`) are listed
   in `src/engine/webPolicy.json`; the guide's tables mention it automatically.
 
-### The reference and the changelog
+### The reference
 
-`/reference/` and `/changelog/` are the engine's own `docs/reference/` and `docs/CHANGELOG.md`.
-`npm run sync:engine` reads them (`scripts/lib/engine-reference.mjs`) and writes
-`src/generated/reference/`. It does more than copy:
+`/reference/` is the engine's own `docs/reference/`. `npm run sync:engine` reads it
+(`scripts/lib/engine-reference.mjs`) and writes `src/generated/reference/`. It does more than copy:
 
 - **Which pages, in what order, called what** come from the engine's `docs/README.md` and each folder's
   `README.md` (the libraries table), so a page the engine adds appears by itself (in "More" until it is

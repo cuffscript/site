@@ -144,6 +144,10 @@ function findBacktickClose(s, from, n) {
 }
 
 const INLINE_TAGS = new Set(["a", "br", "kbd", "sub", "sup", "span", "abbr", "small", "mark", "em", "strong", "code"]);
+// What text fetched at run time (opts.untrusted) may keep of its HTML: these tags, without attributes.
+const UNTRUSTED_TAGS = new Set(["br", "kbd", "sub", "sup"]);
+// The link targets such text may have: the web, mail, and places on this site.
+const SAFE_URL_RE = /^(?:https?:\/\/|mailto:|\/(?!\/)|#|\?|[^:/?#]*(?:[/?#]|$))/i;
 
 function stripInlineMarkup(src) {
     return src
@@ -283,6 +287,11 @@ export function renderInline(src, opts = {}) {
                     if (tm) {
                         const url = tm[1] ?? "";
                         const title = tm[2];
+                        if (opts.untrusted && !SAFE_URL_RE.test(url)) {
+                            out += renderInline(src.slice(i + 1, end), { ...opts, inLink: true });
+                            i = closeParen + 1;
+                            continue;
+                        }
                         const external = /^https?:\/\//i.test(url);
                         const attrs =
                             ` href="${escapeAttr(url)}"` +
@@ -319,7 +328,8 @@ export function renderInline(src, opts = {}) {
 
         if (ch === "<") {
             const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*(\/?)>/.exec(src.slice(i));
-            if (m && INLINE_TAGS.has((m[2] ?? "").toLowerCase())) {
+            const allowed = opts.untrusted ? UNTRUSTED_TAGS.has((m?.[2] ?? "").toLowerCase()) && !(m?.[3] ?? "").trim() : INLINE_TAGS.has((m?.[2] ?? "").toLowerCase());
+            if (m && allowed) {
                 if ((m[2] ?? "").toLowerCase() === "a" && !m[4]) rawLinks += m[1] ? -1 : 1;
                 out += m[0];
                 i += m[0].length;
@@ -419,7 +429,9 @@ class Renderer {
         this.headings = [];
         this.codeBlocks = [];
         // What inline text in the body may do (headings never get links from inline code).
-        this.inline = { codeLink: opts.codeLink };
+        this.inline = { codeLink: opts.codeLink, untrusted: opts.untrusted };
+        // Headings and titles: no links from inline code, the same HTML rules.
+        this.plain = { untrusted: opts.untrusted };
         this.slugCounts = new Map();
     }
 
@@ -555,7 +567,7 @@ class Renderer {
                 continue;
             }
 
-            if (RAW_HTML_RE.test(line.trim())) {
+            if (!this.opts.untrusted && RAW_HTML_RE.test(line.trim())) {
                 const raw = [];
                 let j = i;
                 while (j < lines.length && (lines[j] ?? "").trim() !== "") {
@@ -592,7 +604,7 @@ class Renderer {
         if (b.type === "html") return b.html;
         const idAttr = b.attrs.id ? ` id="${escapeAttr(b.attrs.id)}"` : "";
         const clsAttr = b.attrs.classes.length ? ` class="${escapeAttr(b.attrs.classes.join(" "))}"` : "";
-        return `<h${b.level}${idAttr}${clsAttr}>${renderInline(b.text)}</h${b.level}>`;
+        return `<h${b.level}${idAttr}${clsAttr}>${renderInline(b.text, this.plain)}</h${b.level}>`;
     }
 
     findDirectiveEnd(lines, start) {
@@ -620,7 +632,7 @@ class Renderer {
 
     directive(name, args, inner, innerLine, depth) {
         if (name === "callout" || name === "warn") {
-            const title = args ? `<span class="callout-title">${renderInline(args)}</span>` : "";
+            const title = args ? `<span class="callout-title">${renderInline(args, this.plain)}</span>` : "";
             const bodyBlocks = this.blocks(inner, innerLine, depth + 1);
             let body;
             const only = bodyBlocks.length === 1 ? bodyBlocks[0] : undefined;
@@ -770,6 +782,8 @@ class Renderer {
  *   autoIds               - give a heading without {#id} the id GitHub gives it (githubSlug)
  *   codeLink(text)        - a URL for the text of an inline code span, or undefined
  *   tryIt(fence, code)    - a URL that opens a code block in the IDE, or undefined
+ *   untrusted             - text fetched at run time: no raw HTML blocks, only <sup>, <sub>, <kbd> and <br>
+ *                           without attributes, and only links to the web, mail or this site
  * }
  * `vars: false` turns variable substitution off, for text that is not ours (the engine's docs).
  * Returns { html, headings, codeBlocks }.
@@ -797,7 +811,7 @@ export function renderMarkdown(source, options = {}) {
                 if (!b.attrs.id) throw new ContentError(`section heading "${b.text}" needs an id, e.g. '## ${b.text} {#my-id}'`, options.file, b.line);
                 if (sectionOpen) parts.push("</section>");
                 parts.push(`<section class="${escapeAttr(sec.className)}" id="${escapeAttr(b.attrs.id)}">`);
-                parts.push(`<h2>${renderInline(b.text)}</h2>`);
+                parts.push(`<h2>${renderInline(b.text, r.plain)}</h2>`);
                 sectionOpen = true;
                 continue;
             }

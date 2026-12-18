@@ -10,7 +10,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { renderMarkdown, renderInline, escapeText, escapeAttr, plainText } from "./markdown.mjs";
-import { GROUP_ORDER, parseChangelog, readGeneratedReference, referenceUrl, releaseId } from "./engine-reference.mjs";
+import { GROUP_ORDER, readGeneratedReference } from "./engine-reference.mjs";
+import { codeLinker, referenceUrl } from "./site-links.mjs";
 
 const ENTRY_FILE = "main.cuff";
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj ?? {}, key);
@@ -62,20 +63,13 @@ export function makeTryIt(ctx, kind) {
  * often an ordinary word to link, and nothing links to the page it is on.
  */
 export function makeCodeLink(ctx, currentPage = null) {
-    const errors = new Set(ctx.meta.errorCodes.map((e) => e.code));
-    const functions = ctx.reference?.index.functions ?? {};
-    const libraries = new Set((ctx.reference?.index.pages ?? []).filter((p) => p.library).map((p) => p.library));
-    return (text) => {
-        const t = text.trim();
-        if (/^E\d+-\d{3}$/.test(t)) return errors.has(t) ? `/errors/#${t}` : undefined;
-        const lib = /^(?:use\s+)?DLC:(\w+)$/.exec(t);
-        if (lib) return libraries.has(lib[1]) && currentPage !== `dlc/${lib[1]}` ? referenceUrl(`dlc/${lib[1]}`) : undefined;
-        const call = /^([A-Za-z_]\w*)(\(.*\))?$/.exec(t);
-        if (!call || (!call[2] && !call[1].includes("_")) || !has(functions, call[1])) return undefined;
-        const fn = functions[call[1]];
-        if (fn.page === currentPage) return undefined;
-        return `${referenceUrl(fn.page)}${fn.anchor ? `#${fn.anchor}` : ""}`;
+    const pages = ctx.reference?.index.pages ?? [];
+    const data = {
+        errorCodes: ctx.meta.errorCodes.map((e) => e.code),
+        functions: ctx.reference?.index.functions ?? {},
+        libraries: pages.filter((p) => p.library).map((p) => p.library),
     };
+    return codeLinker(data, currentPage);
 }
 
 /** The Run / Open in IDE bar around a code block that is built here rather than by renderMarkdown. */
@@ -199,37 +193,6 @@ export function referenceSlugFromPath(p) {
         .replace(/^.*?\/?reference\/?/, "")
         .replace(/(^|\/)index\.html$/, "")
         .replace(/\/+$/, "");
-}
-
-// ---------------------------------------------------------------------------------------------------------
-// /changelog/
-
-export function buildChangelogPage(ctx) {
-    const ref = requireReference(ctx);
-    const file = "src/generated/reference/changelog.md";
-    const { intro, releases } = parseChangelog(ref.files["changelog.md"] ?? "");
-    if (releases.length === 0) throw new Error(`${file} has no releases: run node scripts/sync-engine.mjs <engine-dir>`);
-    const opts = { file, vars: false, wrapTables: "table-scroll", codeLink: makeCodeLink(ctx) };
-    const sections = releases.map((r) => {
-        const id = releaseId(r.version);
-        const date = r.date ? `<span class="cl-date">${escapeText(r.date)}</span>` : "";
-        return `<section class="guide-section cl-release" id="${escapeAttr(id)}">\n<h2><a class="cl-version" href="#${escapeAttr(id)}">v${escapeText(r.version)}</a>${date}</h2>\n${renderMarkdown(r.body, opts).html}\n</section>`;
-    });
-    const majors = [...new Set(releases.map((r) => r.version.split(".")[0]))];
-    const nav = majors
-        .map((major) => {
-            const list = releases.filter((r) => r.version.split(".")[0] === major);
-            return `<div class="guide-toc-group">\n<h2>Version ${escapeText(major)}</h2>\n${list.map((r) => `<a href="#${escapeAttr(releaseId(r.version))}">${escapeText(r.version)}${r.date ? ` <span class="cl-nav-date">${escapeText(r.date)}</span>` : ""}</a>`).join("\n")}\n</div>`;
-        })
-        .join("\n");
-    const newest = releases[0];
-    const oldest = releases[releases.length - 1];
-    const lead =
-        `<h1>Changelog</h1>\n<p class="guide-lead">Every release of the CuffScript engine, newest first: ${releases.length} releases from v${escapeText(oldest.version)} to v${escapeText(newest.version)}` +
-        `${newest.date ? `, released ${escapeText(newest.date)}` : ""}. This is the engine's <a href="${escapeAttr(githubBlob(ctx, "docs/CHANGELOG.md"))}" target="_blank" rel="noreferrer">docs/CHANGELOG.md</a>; ` +
-        `to install a release, see <a href="/download/">Download</a>.</p>` +
-        (intro ? `\n${renderMarkdown(intro, opts).html}` : "");
-    return { navHtml: nav, articleHtml: `${lead}\n${sections.join("\n")}`, releases: releases.length, latest: newest.version };
 }
 
 // ---------------------------------------------------------------------------------------------------------

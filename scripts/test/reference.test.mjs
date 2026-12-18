@@ -14,12 +14,10 @@ import {
     extractEngineReference,
     fencedBlocks,
     idsOf,
-    parseChangelog,
     readGeneratedReference,
     writeGeneratedReference,
 } from "../lib/engine-reference.mjs";
 import {
-    buildChangelogPage,
     buildExamplesPage,
     buildReferencePage,
     ideUrl,
@@ -32,6 +30,7 @@ import {
 } from "../lib/reference-pages.mjs";
 import { applyContent, buildHome, buildGuide, loadContext } from "../lib/content.mjs";
 import { ContentError } from "../lib/markdown.mjs";
+import { renderChangelog } from "../lib/changelog-render.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ctx = loadContext(root);
@@ -286,16 +285,11 @@ test("extract: an example that should fail with a code but does not stops the sy
     assert.throws(() => extractEngineReference(fixtureEngine({ "docs/reference/language.md": broken }), META, SITE, fakeCuffc()), /should fail with E4-025 but it succeeded/);
 });
 
-test("extract: the changelog, one release each, its links rewritten; history does not warn", () => {
-    const { intro, releases } = parseChangelog(extracted.files["changelog.md"]);
-    assert.equal(intro, "");
-    assert.deepEqual(releases.map((r) => [r.version, r.date]), [["2.0.0", "2026-01-02"], ["1.0.0", "2026-01-01"]]);
-    assert.ok(!extracted.files["changelog.md"].includes("Description"));
-    assert.ok(releases[0].body.includes("[the types](/reference/language/#types-and-values-1)"));
-    // a file gone since: linked as it was in that release
-    assert.ok(releases[0].body.includes("[a page since removed](https://github.com/o/r/blob/v2.0.0/docs/reference/gone.md)"));
+test("extract: no copy of the changelog is kept (the browser reads it from GitHub); links into it still name the release", () => {
+    assert.ok(!("changelog.md" in extracted.files));
+    assert.ok(!("changelog" in extracted.index));
+    assert.ok(page("language").includes("[a release](/changelog/#v2.0.0)"));
     assert.ok(!extracted.warnings.some((w) => w.includes("CHANGELOG")));
-    assert.deepEqual(extracted.index.changelog, [{ version: "2.0.0", date: "2026-01-02" }, { version: "1.0.0", date: "2026-01-01" }]);
 });
 
 test("extract: written to disk and read back unchanged; a stale page is removed; a change is reported", () => {
@@ -447,14 +441,6 @@ test("examples page: the same projects as the IDE's menu (src/examples/discover.
     }
 });
 
-test("changelog page: every release, newest first, each with its own id", () => {
-    const page = buildChangelogPage(ctx);
-    assert.equal(page.releases, ref.index.changelog.length);
-    const ids = [...page.articleHtml.matchAll(/<section class="guide-section cl-release" id="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(ids, ref.index.changelog.map((r) => `v${r.version}`));
-    assert.equal(page.latest, ref.index.changelog[0].version);
-});
-
 // ---------------------------------------------------------------------------------------------------------
 // Every internal link of the whole site lands on a page and an id that exist
 
@@ -467,9 +453,31 @@ const SHELLS = {
     "/examples/": "examples/index.html",
 };
 
+// The real engine's changelog, if one is around (a sibling checkout or $CUFFSCRIPT_ENGINE): /changelog/ is
+// rendered from it the way the browser renders it, so the links in it and into it are checked too.
+const REAL_CHANGELOG = [process.env.CUFFSCRIPT_ENGINE, path.join(root, "../cuffscript"), path.join(root, "../cuffscript-main")]
+    .filter(Boolean)
+    .map((d) => path.join(d, "docs/CHANGELOG.md"))
+    .find((f) => fs.existsSync(f));
+
+function changelogData() {
+    return {
+        site: ctx.site,
+        pages: ref.index.pages,
+        functions: ref.index.functions,
+        errorCodes: ctx.meta.errorCodes.map((e) => e.code),
+        libraries: ref.index.pages.filter((p) => p.library).map((p) => p.library),
+    };
+}
+
 function renderSite() {
     const pages = new Map();
     for (const [url, shell] of Object.entries(SHELLS)) pages.set(url, applyContent(fs.readFileSync(path.join(root, shell), "utf8"), ctx, `${url}index.html`));
+    if (REAL_CHANGELOG) {
+        const { navHtml, articleHtml } = renderChangelog(fs.readFileSync(REAL_CHANGELOG, "utf8"), changelogData());
+        const html = pages.get("/changelog/");
+        pages.set("/changelog/", html.replace('aria-label="Releases"></nav>', `aria-label="Releases">${navHtml}</nav>`).replace("</article>", `${articleHtml}</article>`));
+    }
     const referenceShell = fs.readFileSync(path.join(root, "reference/index.html"), "utf8");
     for (const slug of referenceSlugs(ctx)) {
         const url = slug ? `/reference/${slug}/` : "/reference/";
@@ -492,7 +500,9 @@ test("every internal link on every page lands on a page that exists, and on an i
             const target = pathPart === "" ? url : pathPart;
             checked++;
             if (!pages.has(target)) problems.push(`${url}: links to ${href}, which is not a page`);
-            else if (anchor && !ids.get(target).has(decodeURIComponent(anchor))) problems.push(`${url}: links to ${href}, but ${target} has no id "${anchor}"`);
+            // Without an engine checkout the changelog's releases are not here to check against.
+            else if (anchor && !(target === "/changelog/" && !REAL_CHANGELOG) && !ids.get(target).has(decodeURIComponent(anchor)))
+                problems.push(`${url}: links to ${href}, but ${target} has no id "${anchor}"`);
         }
     }
     assert.ok(checked > 1000, `only ${checked} links checked`);

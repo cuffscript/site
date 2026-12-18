@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Regenerates src/generated/ from a CuffScript engine checkout: engine-meta.json, engine-docs.json and
-// reference/ (the engine's docs/reference pages and changelog, see scripts/lib/engine-reference.mjs).
+// reference/ (the engine's docs/reference pages, see scripts/lib/engine-reference.mjs; /changelog/ is read
+// from GitHub by the browser).
 //
 //   node scripts/sync-engine.mjs [engine-dir] [--cuffc path] [--build] [--check] [--clone[=ref]]
 //
@@ -107,7 +108,7 @@ if (cuffc) {
 } else {
     console.warn("warning: no cuffc binary found — the error page needs the real report of each example, so engine-docs.json is NOT updated.");
 }
-// The engine's reference pages and changelog: /reference/ and /changelog/ on the site.
+// The engine's reference pages: /reference/ on the site.
 let reference = null;
 if (cuffc) {
     try {
@@ -116,7 +117,7 @@ if (cuffc) {
         fail(err.message);
     }
     const c = reference.index.counts;
-    console.log(`read docs/reference and the changelog: ${c.pages} pages, ${c.examples} examples run (${c.outputs} outputs compared), ${reference.index.changelog.length} releases`);
+    console.log(`read docs/reference: ${c.pages} pages, ${c.examples} examples run (${c.outputs} outputs compared)`);
     if (reference.warnings.length) {
         console.warn(`warning: ${reference.warnings.length} thing(s) in the engine's docs could not be linked exactly (the pages are still written):`);
         for (const w of reference.warnings) console.warn(`  - ${w}`);

@@ -7,7 +7,7 @@
 // Everything that can be derived is derived: the guide TOC from the headings,
 // the home page's "docs" grid from the guide's groups, counts from the engine
 // metadata, and the DLC / error-code reference tables from that same metadata.
-// The pages made from the engine's own docs (/reference/, /changelog/) and the
+// The pages made from the engine's own docs (/reference/) and the
 // examples page are built in reference-pages.mjs.
 
 import fs from "node:fs";
@@ -17,7 +17,6 @@ import { errorTagNumber } from "./errorTag.mjs";
 import { applySiteChrome } from "./site-header.mjs";
 import { ERROR_CATEGORIES } from "./engine-docs.mjs";
 import {
-    buildChangelogPage,
     buildExamplesPage,
     buildReferencePage,
     loadReference,
@@ -73,7 +72,7 @@ export function loadContext(root) {
     const site = readJson(path.join(root, "src/siteConfig.json"));
     // What the engine's docs say about errors and limits (see scripts/lib/engine-docs.mjs).
     const docs = readJson(path.join(root, "src/generated/engine-docs.json"), { errors: [], limits: [] });
-    // The engine's reference pages and changelog (see scripts/lib/engine-reference.mjs); null before the first sync.
+    // The engine's reference pages (see scripts/lib/engine-reference.mjs); null before the first sync.
     const reference = loadReference(root);
     return { root, meta, policy, site, docs, reference };
 }
@@ -134,7 +133,6 @@ export function buildVars(ctx, extra = {}) {
         "site.newsCount": ctx.site.newsCount,
         "reference.pageCount": ctx.reference?.index.pages.length ?? 0,
         "reference.functionCount": Object.keys(ctx.reference?.index.functions ?? {}).length,
-        "changelog.releaseCount": ctx.reference?.index.changelog.length ?? 0,
         // {{error.DivisionByZero}} -> the tag the engine prints for it, e.g. E4-006
         ...Object.fromEntries(ctx.meta.errorCodes.map((e) => [`error.${e.name}`, e.code])),
         ...extra,
@@ -466,8 +464,6 @@ const PLACEHOLDERS = {
     "<!--@reference:url-->": (b) => escapeAttr(`https://cuffscript.pages.dev${b.reference.url}`),
     "<!--@reference:nav-->": (b) => b.reference.navHtml,
     "<!--@reference:article-->": (b) => b.reference.articleHtml,
-    "<!--@changelog:nav-->": (b) => b.changelog.navHtml,
-    "<!--@changelog:article-->": (b) => b.changelog.articleHtml,
     "<!--@examples:nav-->": (b) => b.examples.navHtml,
     "<!--@examples:article-->": (b) => b.examples.articleHtml,
 };
@@ -497,9 +493,6 @@ export function applyContent(html, ctx, pagePath = "/") {
         },
         get reference() {
             return (built.reference ??= buildReferencePage(ctx, referenceSlugFromPath(pagePath)));
-        },
-        get changelog() {
-            return (built.changelog ??= buildChangelogPage(ctx));
         },
         get examples() {
             return (built.examples ??= buildExamplesPage(ctx));

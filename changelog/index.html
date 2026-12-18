@@ -25,12 +25,16 @@
         <div id="site-header-root"></div>
 
         <main class="guide-shell">
-            <nav class="guide-toc" id="guide-toc" aria-label="Releases">
-                <!--@changelog:nav-->
-            </nav>
+            <!-- Filled by src/changelogPage.ts from the engine's docs/CHANGELOG.md on GitHub. -->
+            <nav class="guide-toc" id="guide-toc" aria-label="Releases"></nav>
 
-            <article class="guide-article cl-article">
-                <!--@changelog:article-->
+            <article class="guide-article cl-article" id="cl-article" aria-busy="true">
+                <h1>Changelog</h1>
+                <p class="guide-lead cl-state" id="cl-state">Loading every release of the CuffScript engine from GitHub…</p>
+                <noscript>
+                    <p class="guide-lead">This page reads the engine's changelog from GitHub with JavaScript. Without it, read
+                        <a href="https://github.com/cuffscript/cuffscript/blob/main/docs/CHANGELOG.md">docs/CHANGELOG.md on GitHub</a>.</p>
+                </noscript>
             </article>
         </main>
     </div>

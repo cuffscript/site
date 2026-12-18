@@ -214,7 +214,7 @@ if (engineDir && fs.existsSync(path.join(engineDir, "engine"))) {
             }
         }
 
-        // The reference pages and the changelog come from the engine's docs/reference and docs/CHANGELOG.md.
+        // The reference pages come from the engine's docs/reference.
         const siteConfig = JSON.parse(fs.readFileSync(path.join(root, "src/siteConfig.json"), "utf8"));
         const freshReference = extractEngineReference(engineDir, fresh, siteConfig, cuffc);
         const referenceDiff = describeReferenceDiff(readGeneratedReference(path.join(root, "src/generated/reference")), freshReference);

@@ -1,11 +1,12 @@
-// Reads the engine's reference documentation and its changelog, so the site's /reference/ and
-// /changelog/ pages are the engine's own words and never have to be retyped or kept in step by hand.
+// Reads the engine's reference documentation, so the site's /reference/ pages are the engine's own words
+// and never have to be retyped or kept in step by hand. (/changelog/ is read from GitHub by the browser:
+// see scripts/lib/changelog-render.mjs. The changelog here only checks the links into it.)
 //
 //   docs/reference/**/*.md       one site page each, at /reference/<path>/ (a folder's README.md is the
 //                                folder's page), except errors.md: that is the site's /errors/ page already
 //   docs/README.md               the order of the pages, their names and a one-line summary of each
 //   docs/reference/functions.md  which page describes each function
-//   docs/CHANGELOG.md            /changelog/
+//   docs/CHANGELOG.md            the releases that links into the changelog may name
 //
 // What is done to the text, and why the result can be trusted:
 //   - Links are rewritten to where the target lives on this site (another reference page, the error
@@ -24,6 +25,10 @@ import os from "node:os";
 import path from "node:path";
 import { githubSlug, plainText, renderMarkdown, replaceOutsideCodeSpans } from "./markdown.mjs";
 import { spawnCuffc } from "./cuffc.mjs";
+import { parseChangelog } from "./changelog-render.mjs";
+import { referenceUrl, releaseId } from "./site-links.mjs";
+
+export { parseChangelog, referenceUrl, releaseId };
 
 const posix = path.posix;
 export const REFERENCE_DIR = "docs/reference";
@@ -58,10 +63,6 @@ export function slugOfDoc(rel) {
     return inside.replace(/\/README$/, "");
 }
 
-export const referenceUrl = (slug) => (slug ? `/reference/${slug}/` : "/reference/");
-
-/** The id of a release on /changelog/: "v6.6.0". */
-export const releaseId = (version) => `v${version}`;
 
 function walkMarkdown(engineDir, rel, out = []) {
     for (const entry of fs.readdirSync(path.join(engineDir, rel), { withFileTypes: true })) {
@@ -230,54 +231,6 @@ function firstSentence(text) {
 }
 
 const capitalize = (s) => s.replace(/^[a-z]/, (c) => c.toUpperCase());
-
-/** What a version heading of the changelog looks like: "## v6.6.0 - 2026-12-04". */
-const RELEASE_RE = /^##\s+v?(\d+\.\d+\.\d+(?:[-+][\w.]+)?)(?:\s+[-–—]\s+(.+?))?\s*$/;
-
-/**
- * Splits a changelog into its releases, newest first as written. Within a release the "## Description"
- * heading is dropped, any other "## " heading becomes "### ", and the "---" between releases goes.
- */
-export function parseChangelog(text) {
-    const lines = text.replace(/\r\n?/g, "\n").split("\n");
-    const intro = [];
-    const releases = [];
-    let current = null;
-    let fence = null;
-    for (const line of lines) {
-        const fm = /^ {0,3}(`{3,}|~{3,})/.exec(line);
-        if (fm) fence = fence ? (line.trim() === fence ? null : fence) : fm[1];
-        const rm = fence ? null : RELEASE_RE.exec(line);
-        if (rm) {
-            current = { version: rm[1], date: rm[2] ?? "", heading: line.replace(/^##\s+/, "").trim(), lines: [] };
-            releases.push(current);
-            continue;
-        }
-        if (!current) {
-            if (!/^#\s/.test(line)) intro.push(line);
-            continue;
-        }
-        if (!fence && /^##\s+Description\s*$/i.test(line)) continue;
-        current.lines.push(!fence && /^##\s/.test(line) ? `#${line}` : line);
-    }
-    const trim = (ls) => {
-        const out = [...ls];
-        while (out.length && (out[0].trim() === "" || out[0].trim() === "---")) out.shift();
-        while (out.length && (out[out.length - 1].trim() === "" || out[out.length - 1].trim() === "---")) out.pop();
-        return out.join("\n");
-    };
-    return {
-        intro: trim(intro),
-        releases: releases.map((r) => ({ version: r.version, date: r.date, heading: r.heading, body: trim(r.lines) })),
-    };
-}
-
-/** A changelog written back in the form parseChangelog reads, with a canonical heading per release. */
-function formatChangelog({ intro, releases }) {
-    const parts = intro ? [intro] : [];
-    for (const r of releases) parts.push(`## v${r.version}${r.date ? ` - ${r.date}` : ""}\n\n${r.body}`);
-    return `${parts.join("\n\n")}\n`;
-}
 
 /** Runs one documentation example with the real cuffc, the way the engine's tools/docs.py runs it. */
 function runExample(cuffc, code) {
@@ -531,9 +484,6 @@ export function extractEngineReference(engineDir, meta, site, cuffc) {
         throw new Error(`the reference examples do not do what the docs say (${problems.length}):\n  ${problems.join("\n  ")}`);
     }
 
-    const releases = changelog.releases.map((r) => ({ ...r, body: rewrite(r.body, CHANGELOG, r.version) }));
-    files["changelog.md"] = formatChangelog({ intro: rewrite(changelog.intro, CHANGELOG), releases });
-
     const functions = {};
     for (const fn of [...known].sort()) {
         const home = homes.get(fn);
@@ -543,11 +493,10 @@ export function extractEngineReference(engineDir, meta, site, cuffc) {
 
     return {
         index: {
-            $comment: "Generated by scripts/sync-engine.mjs from the engine's docs/reference and docs/CHANGELOG.md. Do not edit by hand.",
+            $comment: "Generated by scripts/sync-engine.mjs from the engine's docs/reference. Do not edit by hand.",
             engineVersion: meta.engineVersion,
             pages,
             functions,
-            changelog: releases.map((r) => ({ version: r.version, date: r.date })),
             counts,
             warnings,
         },

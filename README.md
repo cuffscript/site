@@ -37,13 +37,14 @@ end
   programs, each runnable in the page or in the IDE.
 - **Error reference** ([`/errors/`](https://cuffscript.pages.dev/errors/)): every error code with what it means, its usual cause
   and fix, and the report the engine prints, searchable by code, name or message. An error in the IDE links straight to it.
-- **Changelog** ([`/changelog/`](https://cuffscript.pages.dev/changelog/)): every release of the engine.
+- **Changelog** ([`/changelog/`](https://cuffscript.pages.dev/changelog/)): every release of the engine, read live from
+  its `docs/CHANGELOG.md` on GitHub.
 - **Download** ([`/download/`](https://cuffscript.pages.dev/download/)): the Windows installer, which sets up `cuffc`, the
   `cuffsh` shell, a desktop IDE and the examples, and how to build from source on other systems.
 - **Runs in place:** a program on any page has a **Run** button that runs it with the real engine right there, and an
   **Open in IDE** link. Inline code that names a function, a library or an error code links to where it is described.
-- **Always in step with the engine:** keywords, library functions, error codes, limits, the reference pages and the changelog
-  are generated from the engine's own source and documentation. A weekly check reports anything in the guide that no longer
+- **Always in step with the engine:** keywords, library functions, error codes, limits and the reference pages are
+  generated from the engine's own source and documentation, and the changelog is read from GitHub as the page opens. A weekly check reports anything in the guide that no longer
   works.
 
 ## Built with
