@@ -11,7 +11,7 @@ title: Download
 | CuffScript IDE | A desktop editor that runs your programs with `cuffc`. Double-clicking a `.cuff` file opens it there |
 | Examples | The numbered example programs, in a folder of their own |
 
-By default it installs for your user account only, into `%LOCALAPPDATA%\Programs\CuffScript`, without administrator rights. The first page offers an install for every user of the computer, into `Program Files`, instead.
+By default it installs for your user account only, into `%LOCALAPPDATA%\Programs\CuffScript`, without administrator rights. The first page offers an install for every user of the computer, into `Program Files`, instead. To update, run the installer of the newer version: it removes the version already installed first, for your account or for every user (which asks for administrator rights), so no file of the old one stays behind.
 
 Two options are on by default, and the page that lists them lets you switch either off:
 
