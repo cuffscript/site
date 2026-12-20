@@ -285,6 +285,11 @@ pre {
     white-space: nowrap;
 }
 
+/* `display: inline-flex` above would otherwise win over the hidden attribute (the IDE's Stop button). */
+.btn[hidden] {
+    display: none;
+}
+
 .btn:hover {
     background: var(--bg-elevated);
 }

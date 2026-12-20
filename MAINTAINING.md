@@ -329,3 +329,10 @@ compiled into (what `cuffc --bytecode` does). It needs a `cuffscript-wasm` that 
 package is older, the button still shows and reports that the engine cannot do it yet, so run
 `npm update cuffscript-wasm` after publishing the engine. To hide the button instead, set
 `viewBytecode` to `false` in `src/siteConfig.json`.
+
+The **Format** button (Shift+Alt+F) lays the open file out with the package's `cuffFormat`, the same
+formatter as `cufffmt`, in a worker of its own that stays loaded (formatting runs nothing, so it needs
+no fresh engine). It needs `cuffscript-wasm` 6.11.0 or later; an older package makes the button report
+that the engine has no formatter. The result replaces the file as one edit, so Undo takes it back, and
+the cursor stays on its line. `scripts/test/format.test.mjs` loads the installed package in Node and
+checks the formatter.

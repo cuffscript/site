@@ -143,9 +143,19 @@ true
 
 `mod.cuffDump(source)` parses a program without running it and prints the token list and the syntax tree through your `print` callback, the same information as `cuffc --ast`. `mod.cuffBytecode(source, scriptDir)` runs a program like `cuffRun` and also prints, in order with its output, the bytecode that each piece of it is compiled into, as `cuffc --bytecode` does. Both return `{ success, error, exited, exitStatus }`, which makes them useful for editors and other tools that need to understand a program rather than only run it; this site's IDE uses them for **View AST** and **View bytecode**.
 
+### Formatting and the version
+
+`mod.cuffFormat(source)` lays a program out in the house style, as the [`cufffmt`](/reference/cufffmt/) formatter does, with the same checks: only the whitespace between tokens changes, and a result that would not parse to the same program is refused. Nothing is run or printed. It returns `{ success, text, error }`: the formatted source, or the reason it could not be formatted (a syntax error with its source line, or a failed check) and an empty `text`. `mod.cuffVersion()` gives the version of the engine in the module as text, the number `cuffc --version` prints (here {{engine.version}}).
+
+```js
+const formatted = mod.cuffFormat("func   twice(number x)do:return x*2 end");
+if (formatted.success) console.log(formatted.text);
+console.log(mod.cuffVersion());
+```
+
 ### TypeScript
 
-The package ships its own types, so nothing else is needed. `CuffScriptModule` describes the module (`cuffRun`, `cuffDump`, `cuffBytecode` and `FS`), `RunOutcome` the result of a run, and `CuffScriptModuleConfig` the configuration.
+The package ships its own types, so nothing else is needed. `CuffScriptModule` describes the module (`cuffRun`, `cuffDump`, `cuffBytecode`, `cuffFormat`, `cuffVersion` and `FS`), `RunOutcome` the result of a run, and `CuffScriptModuleConfig` the configuration.
 
 ```ts
 import createCuffScriptModule from "cuffscript-wasm";
@@ -199,7 +209,7 @@ The module runs every program with the engine's default options. There is no ste
 
 ## C++ {#embedding-cpp}
 
-The engine is a set of C++17 headers under `engine/`. There is nothing to build or link: include `engine/CuffEngine.h`, the one header a host needs, and compile with `-I` pointing at the repository's root, as C++17 or later (C++20 and C++23 work too). Build with exceptions on (the default); the engine uses them internally and never lets one escape. The headers compile without warnings under `-Wall -Wextra`. Everything lives in the `cuff` namespace, and the class that runs programs is `cuff::Engine`.
+The engine is a set of C++17 headers under `engine/`. There is nothing to build or link: include `engine/CuffEngine.h`, the one header a host needs, and compile with `-I` pointing at the repository's root, as C++17 or later (C++20 and C++23 work too). Build with exceptions on (the default); the engine uses them internally and never lets one escape. The headers compile without warnings under `-Wall -Wextra`. Everything lives in the `cuff` namespace, and the class that runs programs is `cuff::Engine`. `cuff::kVersion` is the engine's version as text, and `kVersionMajor`, `kVersionMinor` and `kVersionPatch` are its parts as `constexpr` numbers, so a host can require a version at compile time (`static_assert(cuff::kVersionMinor >= 11)`).
 
 ```cpp
 // host.cpp

@@ -18,6 +18,7 @@ export default [
                 structuredClone: "readonly",
                 fetch: "readonly",
                 AbortSignal: "readonly",
+                WebAssembly: "readonly",
                 test: "readonly",
                 assert: "readonly",
                 describe: "readonly"

@@ -1,4 +1,4 @@
-import type { CuffFile, RunMode, RunRequest, WorkerEvent } from "./types";
+import type { CuffFile, FormatRequest, RunMode, RunRequest, WorkerEvent } from "./types";
 import {
     createStdinBuffer,
     interactiveStdinSupported,
@@ -33,6 +33,15 @@ export interface RunCallbacks {
 }
 
 const DEFAULT_TIMEOUT_MS = 8000;
+const FORMAT_TIMEOUT_MS = 10000;
+
+export interface FormatResult {
+    success: boolean;
+    // The formatted source; empty when success is false.
+    text: string;
+    // Why the source was not formatted (a syntax error with its source line, or a failed check).
+    error: string;
+}
 
 // Every run gets a fresh worker (a fresh engine), so nothing one program did can leak into the next. Making
 // one means fetching and compiling the engine, so one is kept ready ahead of time: the page asks for it
@@ -77,6 +86,41 @@ function scheduleSpare(): void {
     });
 }
 
+// Formatting runs nothing, so unlike a run it needs no fresh engine: one worker serves every request.
+let formatWorker: Worker | null = null;
+let nextFormatId = 1;
+const pendingFormats = new Map<number, { resolve: (r: FormatResult) => void; reject: (e: Error) => void; timer: number }>();
+
+function dropFormatWorker(reason: string): void {
+    formatWorker?.terminate();
+    formatWorker = null;
+    for (const [id, p] of pendingFormats) {
+        window.clearTimeout(p.timer);
+        p.reject(new Error(reason));
+        pendingFormats.delete(id);
+    }
+}
+
+function getFormatWorker(): Worker {
+    if (formatWorker) return formatWorker;
+    const worker = createWorker();
+    worker.onmessage = (event: MessageEvent<WorkerEvent>) => {
+        const e = event.data;
+        const p = pendingFormats.get(e.id);
+        if (!p) return;
+        if (e.type === "formatted") {
+            window.clearTimeout(p.timer);
+            pendingFormats.delete(e.id);
+            p.resolve({ success: e.success, text: e.text, error: e.error });
+        } else if (e.type === "fatal") {
+            dropFormatWorker(e.message);
+        }
+    };
+    worker.onerror = (event: ErrorEvent) => dropFormatWorker(event.message || "The formatter could not be started.");
+    formatWorker = worker;
+    return worker;
+}
+
 export class CuffEngine {
     private worker: Worker | null = null;
     private nextId = 1;
@@ -94,6 +138,18 @@ export class CuffEngine {
 
     get isRunning(): boolean {
         return this.activeId !== null;
+    }
+
+    // Lays a source out in the house style, as the cufffmt formatter does. Rejects only when the
+    // formatter cannot be reached; a source it refuses comes back with success false and the reason.
+    format(source: string): Promise<FormatResult> {
+        return new Promise((resolve, reject) => {
+            const id = nextFormatId++;
+            const timer = window.setTimeout(() => dropFormatWorker("Formatting took too long and was stopped."), FORMAT_TIMEOUT_MS);
+            pendingFormats.set(id, { resolve, reject, timer });
+            const request: FormatRequest = { id, kind: "format", source };
+            getFormatWorker().postMessage(request);
+        });
     }
 
     // Gets a worker with the engine loaded ready for the next run, when the page is idle.

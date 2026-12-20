@@ -110,6 +110,36 @@ export class EditorManager {
         }));
     }
 
+    // Replaces the open file's text with `text` as one change that Undo takes back, and keeps the cursor on
+    // its line, at the same place relative to the line's indentation (the formatter never moves code to
+    // another line). Only the part that differs is replaced. Returns whether anything changed.
+    replaceCurrentText(text: string): boolean {
+        const state = this.view.state;
+        const old = state.doc.toString();
+        if (old === text) return false;
+        let start = 0;
+        const max = Math.min(old.length, text.length);
+        while (start < max && old.charCodeAt(start) === text.charCodeAt(start)) start++;
+        let endOld = old.length;
+        let endNew = text.length;
+        while (endOld > start && endNew > start && old.charCodeAt(endOld - 1) === text.charCodeAt(endNew - 1)) {
+            endOld--;
+            endNew--;
+        }
+
+        const head = state.selection.main.head;
+        const line = state.doc.lineAt(head);
+        const indentOf = (s: string) => s.length - s.trimStart().length;
+        const fromIndent = head - line.from - indentOf(line.text);
+
+        const changes = { from: start, to: endOld, insert: text.slice(start, endNew) };
+        const doc = state.update({ changes }).state.doc;
+        const newLine = doc.line(Math.min(line.number, doc.lines));
+        const col = Math.max(0, Math.min(newLine.length, indentOf(newLine.text) + fromIndent));
+        this.view.dispatch({ changes, selection: { anchor: newLine.from + col }, scrollIntoView: true, userEvent: "input.format" });
+        return true;
+    }
+
     get currentPath(): string {
         return this.activePath;
     }

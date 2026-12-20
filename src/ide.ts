@@ -26,6 +26,7 @@ const exampleSelect = el<HTMLSelectElement>("example-select");
 const runBtn = el<HTMLButtonElement>("run-btn");
 const stopBtn = el<HTMLButtonElement>("stop-btn");
 const astBtn = el<HTMLButtonElement>("ast-btn");
+const formatBtn = el<HTMLButtonElement>("format-btn");
 const bytecodeBtn = el<HTMLButtonElement>("bytecode-btn");
 const runStatus = el<HTMLElement>("run-status");
 const shareBtn = el<HTMLButtonElement>("share-btn");
@@ -37,6 +38,7 @@ const stdinInput = el<HTMLTextAreaElement>("stdin-input");
 
 runBtn.innerHTML = `${icons.play}<span>Run</span>`;
 stopBtn.innerHTML = `${icons.stop}<span>Stop</span>`;
+formatBtn.innerHTML = `${icons.format}<span>Format</span>`;
 astBtn.innerHTML = `${icons.tree}<span>View AST</span>`;
 bytecodeBtn.innerHTML = `${icons.chip}<span>View bytecode</span>`;
 bytecodeBtn.hidden = !siteConfig.viewBytecode;
@@ -233,6 +235,35 @@ function runProgram(mode: RunMode): void {
     );
 }
 
+// Format: the open file, laid out as the cufffmt formatter lays it out. A source the formatter refuses
+// (a syntax error, or a result that fails its checks) is left as it is, and the status says why.
+let formatting = false;
+async function formatCurrentFile(): Promise<void> {
+    if (formatting) return;
+    formatting = true;
+    formatBtn.disabled = true;
+    runStatus.removeAttribute("title");
+    try {
+        const result = await engine.format(editor.getContent(editor.currentPath));
+        if (!result.success) {
+            const reason = result.error.trim();
+            runStatus.textContent = `Not formatted: ${reason.split("\n")[0] ?? ""}`;
+            runStatus.title = reason;
+        } else if (editor.replaceCurrentText(result.text)) {
+            runStatus.textContent = "Formatted";
+        } else {
+            runStatus.textContent = "Already formatted";
+        }
+    } catch (err) {
+        runStatus.textContent = `Not formatted: ${err instanceof Error ? err.message : String(err)}`;
+    } finally {
+        formatting = false;
+        formatBtn.disabled = false;
+        editor.view.focus();
+    }
+}
+
+formatBtn.addEventListener("click", () => void formatCurrentFile());
 runBtn.addEventListener("click", () => runProgram("run"));
 astBtn.addEventListener("click", () => runProgram("ast"));
 bytecodeBtn.addEventListener("click", () => runProgram("bytecode"));
@@ -248,6 +279,10 @@ window.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
         event.preventDefault();
         if (!engine.isRunning) runProgram("run");
+    } else if (event.shiftKey && event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyF") {
+        // Shift+Alt+F, as in the desktop IDE and VS Code. event.code: Alt changes event.key on macOS.
+        event.preventDefault();
+        void formatCurrentFile();
     }
 });
 

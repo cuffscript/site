@@ -16,6 +16,15 @@ export interface RunRequest {
     stdinBuffer?: SharedArrayBuffer;
 }
 
+// Lays a source out in the house style (the package's cuffFormat, as the cufffmt formatter does). Nothing runs.
+export interface FormatRequest {
+    id: number;
+    kind: "format";
+    source: string;
+}
+
+export type WorkerRequest = RunRequest | FormatRequest;
+
 export type WorkerEvent =
     | { id: number; type: "stdout"; text: string }
     | { id: number; type: "stderr"; text: string }
@@ -25,4 +34,5 @@ export type WorkerEvent =
     // once per run, right before falling back to treating input() as EOF.
     | { id: number; type: "stdin-unavailable" }
     | { id: number; type: "done"; success: boolean; error: string; exitStatus: number | null; elapsedMs: number }
-    | { id: number; type: "fatal"; message: string };
+    | { id: number; type: "fatal"; message: string }
+    | { id: number; type: "formatted"; success: boolean; text: string; error: string };

@@ -28,4 +28,4 @@ The {{errors.raisedCount}} errors a program can raise: what each one means, what
 
 ### [Install CuffScript](/download/)
 
-The Windows installer for version {{engine.version}}, with `cuffc`, the `cuffsh` shell and a desktop IDE, or how to build it from source.
+The Windows installer for version {{engine.version}}, with `cuffc`, the `cuffsh` shell, the `cufffmt` formatter and a desktop IDE, or how to build it from source.

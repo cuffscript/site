@@ -4,7 +4,7 @@ declare const self: DedicatedWorkerGlobalScope;
 
 import createCuffScriptModule from "cuffscript-wasm";
 import type { CuffScriptModule, RunOutcome } from "cuffscript-wasm";
-import type { CuffFile, RunRequest, WorkerEvent } from "./types";
+import type { CuffFile, FormatRequest, RunRequest, WorkerEvent, WorkerRequest } from "./types";
 import webPolicy from "./webPolicy.json";
 import engineMeta from "../generated/engine-meta.json";
 import { findBlockedDlcUsage, formatBlockedError, type BlockedDlcs } from "./dlcPolicy";
@@ -67,8 +67,22 @@ const BLOCKED_DLCS: BlockedDlcs = webPolicy.blockedDlcs;
 // The tag the engine itself prints for "library unavailable", so the message looks the same.
 const DLC_UNAVAILABLE_TAG = engineMeta.errorCodes.find((e) => e.name === "DLCFeatureUnavailable")?.code ?? "E5";
 
-// Only newer engine builds export cuffBytecode.
+// Only newer engine builds export cuffBytecode and cuffFormat.
 type BytecodeModule = CuffScriptModule & { cuffBytecode?: (source: string, scriptDir: string) => RunOutcome };
+type FormatModule = { cuffFormat?: (source: string) => { success: boolean; text: string; error: string } };
+
+async function format(req: FormatRequest): Promise<void> {
+    try {
+        const mod = await loadModule();
+        const cuffFormat = (mod as FormatModule).cuffFormat;
+        const outcome = cuffFormat
+            ? cuffFormat.call(mod, req.source)
+            : { success: false, text: "", error: "This build of the engine has no formatter. Update the cuffscript-wasm package to 6.11.0 or later." };
+        post({ id: req.id, type: "formatted", success: outcome.success, text: outcome.text, error: outcome.error });
+    } catch (err) {
+        post({ id: req.id, type: "fatal", message: err instanceof Error ? err.message : String(err) });
+    }
+}
 
 function runBytecode(mod: CuffScriptModule, source: string, scriptDir: string): RunOutcome {
     const cuffBytecode = (mod as BytecodeModule).cuffBytecode;
@@ -121,8 +135,12 @@ function syncFiles(mod: CuffScriptModule, files: CuffFile[]): void {
     }
 }
 
-self.onmessage = async (event: MessageEvent<RunRequest>) => {
-    const req = event.data;
+self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+    if ("kind" in event.data && event.data.kind === "format") {
+        await format(event.data);
+        return;
+    }
+    const req = event.data as RunRequest;
     currentId = req.id;
     stdinBytes = Array.from(new TextEncoder().encode(req.stdin));
     stdinPos = 0;

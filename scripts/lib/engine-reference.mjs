@@ -50,6 +50,7 @@ const GROUPS = {
     functions: "Functions",
     cuffc: "Tools",
     cuffsh: "Tools",
+    cufffmt: "Tools",
     "cpp-api": "Tools",
 };
 export const GROUP_ORDER = ["Language", "Functions", "Libraries", "Tools", "More"];

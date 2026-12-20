@@ -23,7 +23,7 @@ npm install cuffscript-wasm
 
 ### 3. Install or build the native CLI
 
-On Windows 10 or 11, the installer sets up `cuffc`, the `cuffsh` shell, a desktop IDE and the examples, with nothing to build, and puts `cuffc` on your `PATH`.
+On Windows 10 or 11, the installer sets up `cuffc`, the `cuffsh` shell, the `cufffmt` formatter, a desktop IDE and the examples, with nothing to build, and puts `cuffc` on your `PATH`.
 
 <div class="home-cta">
 <a class="btn btn-primary" href="/download/">Download for Windows</a>
