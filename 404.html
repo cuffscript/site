@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Cloudflare Pages answers an address that matches no page with this file, and the status 404. -->
+    <title>CuffScript — Page not found</title>
+    <meta name="description" content="There is no page at this address on the CuffScript site." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <div id="site-header-root"></div>
+
+        <main class="dl-shell nf-shell">
+            <article class="guide-article nf-article">
+                <a href="/" aria-label="CuffScript home"><img class="nf-logo" src="/favicon.svg" alt="" /></a>
+                <p class="nf-code" aria-hidden="true">404</p>
+                <h1>This page does not exist</h1>
+                <p class="guide-lead">There is no page at <code id="nf-path">this address</code>. It may have moved, or the
+                    link may have a typing mistake in it.</p>
+
+                <form class="nf-search" action="/reference/" role="search" id="nf-search">
+                    <label for="nf-query">Looking for a function, a library or an error code?</label>
+                    <div class="nf-search-row">
+                        <input id="nf-query" name="q" type="search" autocomplete="off" spellcheck="false"
+                            placeholder="sqrt, upper, patterns, E4-025" />
+                        <button class="btn btn-primary" type="submit">Search the reference</button>
+                    </div>
+                </form>
+
+                <h2>Where to go instead</h2>
+                <ul class="nf-links">
+                    <li><a href="/">Home</a>: what CuffScript is, with programs you can run.</li>
+                    <li><a href="/ide/">IDE</a>: write and run CuffScript in the browser.</li>
+                    <li><a href="/guide/">Guide</a>: the language from your first line to classes and modules.</li>
+                    <li><a href="/reference/">Reference</a>: the language, every function, the tools and the limits.</li>
+                    <li><a href="/examples/">Examples</a>: complete programs to read and run.</li>
+                    <li><a href="/errors/">Errors</a>: what an error code means and how to fix it.</li>
+                    <li><a href="/download/">Download</a>: the Windows installer and the VS Code extension.</li>
+                </ul>
+                <p class="nf-report">If a link on this site brought you here, please
+                    <a href="https://github.com/cuffscript/site/issues" target="_blank" rel="noreferrer">tell us</a> which one.</p>
+            </article>
+        </main>
+    </div>
+
+    <script type="module" src="/src/notFound.ts"></script>
+</body>
+
+</html>

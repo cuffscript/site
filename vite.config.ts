@@ -12,6 +12,9 @@ const CROSS_ORIGIN_ISOLATION_HEADERS = {
 
 export default defineConfig({
     root,
+    // Pages, not a single-page app: an address that matches nothing is a 404 (404.html in preview and on
+    // Cloudflare Pages) instead of the home page.
+    appType: "mpa",
     // Generates the guide / home page content from content/**/*.md (see README).
     plugins: [cuffContent()],
     assetsInclude: ["**/*.wasm"],
@@ -31,7 +34,7 @@ export default defineConfig({
         headers: CROSS_ORIGIN_ISOLATION_HEADERS,
     },
     build: {
-        rollupOptions: {
+        rolldownOptions: {
             input: {
                 home: htmlEntry("index.html"),
                 ide: htmlEntry("ide/index.html"),
@@ -42,6 +45,10 @@ export default defineConfig({
                 reference: htmlEntry("reference/index.html"),
                 changelog: htmlEntry("changelog/index.html"),
                 examples: htmlEntry("examples/index.html"),
+                brand: htmlEntry("brand/index.html"),
+                thanks: htmlEntry("thanks/index.html"),
+                // Cloudflare Pages serves 404.html, with the status 404, for an address that matches no page.
+                notFound: htmlEntry("404.html"),
             },
         },
     },

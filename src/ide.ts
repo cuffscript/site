@@ -12,6 +12,9 @@ import { CuffEngine } from "./engine/engine";
 import { loadProject, saveProject, buildShareUrl, type ProjectState } from "./ide/state";
 import { EXAMPLES } from "./examples";
 import type { RunMode } from "./engine/types";
+import { undo, redo, selectAll, toggleComment, undoDepth, redoDepth } from "@codemirror/commands";
+import { openSearchPanel } from "@codemirror/search";
+import { attachContextMenu, showContextMenu, type MenuItem } from "./ui/contextMenu";
 
 function el<T extends HTMLElement>(id: string): T {
     const found = document.getElementById(id);
@@ -77,13 +80,31 @@ function renderTabs(): void {
     tabBar.render(editor.listPaths(), editor.currentPath);
 }
 
+function selectFile(path: string): void {
+    editor.switchTo(path);
+    project.activeFile = path;
+    renderTabs();
+    scheduleSave();
+}
+
+function deleteFile(path: string): void {
+    if (editor.listPaths().length <= 1) return;
+    const wasActive = editor.currentPath === path;
+    editor.removeFile(path);
+    project.files = project.files.filter((f) => f.path !== path);
+    if (wasActive) {
+        const fallback = editor.listPaths()[0];
+        if (fallback) {
+            editor.switchTo(fallback);
+            project.activeFile = fallback;
+        }
+    }
+    renderTabs();
+    scheduleSave();
+}
+
 const tabBar = new TabBar(tabBarEl, {
-    onSelect: (path) => {
-        editor.switchTo(path);
-        project.activeFile = path;
-        renderTabs();
-        scheduleSave();
-    },
+    onSelect: selectFile,
     onAdd: () => {
         const input = window.prompt("Enter a new file path (e.g. lib/util.cuff)", "lib/util.cuff");
         if (!input) return;
@@ -101,21 +122,16 @@ const tabBar = new TabBar(tabBarEl, {
         renderTabs();
         scheduleSave();
     },
-    onClose: (path) => {
-        if (editor.listPaths().length <= 1) return;
-        const wasActive = editor.currentPath === path;
-        editor.removeFile(path);
-        project.files = project.files.filter((f) => f.path !== path);
-        if (wasActive) {
-            const fallback = editor.listPaths()[0];
-            if (fallback) {
-                editor.switchTo(fallback);
-                project.activeFile = fallback;
-            }
-        }
-        renderTabs();
-        scheduleSave();
+    onContextMenu: (path, event) => {
+        const only = editor.listPaths().length <= 1;
+        showContextMenu(event.clientX, event.clientY, [
+            { label: "Open", disabled: path === editor.currentPath, action: () => selectFile(path) },
+            { label: "Download", action: () => downloadFile(path) },
+            "separator",
+            { label: only ? "Delete (the only file)" : "Delete", disabled: only, action: () => deleteFile(path) },
+        ]);
     },
+    onClose: deleteFile,
 });
 
 editor.onChange((path, content) => {
@@ -286,8 +302,7 @@ window.addEventListener("keydown", (event) => {
     }
 });
 
-downloadBtn.addEventListener("click", () => {
-    const path = editor.currentPath;
+function downloadFile(path: string): void {
     const content = editor.getContent(path);
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -296,6 +311,111 @@ downloadBtn.addEventListener("click", () => {
     a.download = path.split("/").pop() ?? "main.cuff";
     a.click();
     URL.revokeObjectURL(url);
+}
+
+downloadBtn.addEventListener("click", () => downloadFile(editor.currentPath));
+
+// ---- Right-click menus: the editor, the output and the file tabs (Shift + right-click: the browser's own)
+
+const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318" : "Ctrl";
+// The reference's index of functions (about 20 KB), for "Look up" in the menu: loaded when the page is idle,
+// not with the IDE. Until it is there, the menu has no Look up item.
+let FUNCTIONS: Record<string, { page: string; anchor: string | null }> = {};
+let LIBRARIES = new Set<string>();
+const loadReferenceIndex = () =>
+    import("./generated/reference/index.json").then(
+        ({ default: index }) => {
+            FUNCTIONS = index.functions;
+            LIBRARIES = new Set(index.pages.flatMap((p) => (p.library ? [p.library] : [])));
+        },
+        () => undefined,
+    );
+if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => void loadReferenceIndex(), { timeout: 4000 });
+else setTimeout(() => void loadReferenceIndex(), 2000);
+
+function say(text: string): void {
+    runStatus.textContent = text;
+    runStatus.removeAttribute("title");
+}
+
+/** Where the reference describes the word at `pos`, if it names a function or a library. */
+function lookUp(pos: number): { label: string; url: string } | null {
+    const state = editor.view.state;
+    const word = state.wordAt(pos);
+    if (!word) return null;
+    const name = state.sliceDoc(word.from, word.to);
+    const fn = Object.prototype.hasOwnProperty.call(FUNCTIONS, name) ? FUNCTIONS[name] : undefined;
+    if (fn) return { label: name, url: `/reference/${fn.page}/${fn.anchor ? `#${fn.anchor}` : ""}` };
+    const before = state.sliceDoc(Math.max(0, word.from - 4), word.from);
+    if (before === "DLC:" && LIBRARIES.has(name)) return { label: `DLC:${name}`, url: `/reference/dlc/${name}/` };
+    return null;
+}
+
+attachContextMenu(editorHost, (event) => {
+    const view = editor.view;
+    const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    // A right-click outside the selection moves the cursor there first, as desktop editors do.
+    if (pos !== null && !view.state.selection.ranges.some((r) => pos >= r.from && pos <= r.to)) {
+        view.dispatch({ selection: { anchor: pos } });
+    }
+    view.focus();
+    const sel = view.state.selection.main;
+    const selected = view.state.sliceDoc(sel.from, sel.to);
+    const ref = lookUp(pos ?? sel.head);
+    const running = engine.isRunning;
+    const items: MenuItem[] = [
+        { label: "Cut", shortcut: `${MOD}+X`, disabled: sel.empty, action: () => {
+            void navigator.clipboard.writeText(selected).then(
+                () => view.dispatch(view.state.replaceSelection("")),
+                () => say(`Cut with ${MOD}+X: this browser did not let the page use the clipboard.`),
+            );
+        } },
+        { label: "Copy", shortcut: `${MOD}+C`, disabled: sel.empty, action: () => {
+            void navigator.clipboard.writeText(selected).catch(() => say(`Copy with ${MOD}+C: this browser did not let the page use the clipboard.`));
+        } },
+        { label: "Paste", shortcut: `${MOD}+V`, action: () => {
+            void navigator.clipboard.readText().then(
+                (text) => {
+                    view.dispatch(view.state.replaceSelection(text));
+                    view.focus();
+                },
+                () => say(`Paste with ${MOD}+V: this browser did not let the page read the clipboard.`),
+            );
+        } },
+        { label: "Select all", shortcut: `${MOD}+A`, action: () => selectAll(view) },
+        "separator",
+        { label: "Undo", shortcut: `${MOD}+Z`, disabled: undoDepth(view.state) === 0, action: () => undo(view) },
+        { label: "Redo", shortcut: `${MOD}+Shift+Z`, disabled: redoDepth(view.state) === 0, action: () => redo(view) },
+        { label: "Toggle comment", shortcut: `${MOD}+/`, action: () => toggleComment(view) },
+        { label: "Find and replace", shortcut: `${MOD}+F`, action: () => openSearchPanel(view) },
+        "separator",
+        { label: "Run", shortcut: `${MOD}+Enter`, disabled: running, action: () => runProgram("run") },
+        { label: "Format document", shortcut: "Shift+Alt+F", action: () => void formatCurrentFile() },
+        { label: "View AST", disabled: running, action: () => runProgram("ast") },
+    ];
+    if (!bytecodeBtn.hidden) items.push({ label: "View bytecode", disabled: running, action: () => runProgram("bytecode") });
+    if (ref) {
+        items.push("separator", { label: `Look up ${ref.label} in the reference`, action: () => window.open(ref.url, "_blank", "noopener") });
+    }
+    return items;
+});
+
+attachContextMenu(consoleEl, () => {
+    const selection = window.getSelection();
+    const text = selection && consoleEl.contains(selection.anchorNode) ? selection.toString() : "";
+    return [
+        { label: "Copy", shortcut: `${MOD}+C`, disabled: !text, action: () => {
+            void navigator.clipboard.writeText(text).catch(() => say(`Copy with ${MOD}+C: this browser did not let the page use the clipboard.`));
+        } },
+        { label: "Select all output", action: () => {
+            const range = document.createRange();
+            range.selectNodeContents(consoleEl);
+            window.getSelection()?.removeAllRanges();
+            window.getSelection()?.addRange(range);
+        } },
+        "separator",
+        { label: "Clear output", action: () => consoleView.clear() },
+    ];
 });
 
 shareBtn.addEventListener("click", async () => {

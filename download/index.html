@@ -42,6 +42,19 @@
                     <p class="dl-file"><code><!--@download:installer-name--></code></p>
                 </section>
 
+                <!-- src/download.ts asks GitHub for the latest release and links its .vsix file directly. -->
+                <section class="dl-hero dl-hero-alt" aria-labelledby="dl-vscode-title">
+                    <div class="dl-hero-text">
+                        <h2 id="dl-vscode-title">CuffScript for Visual Studio Code</h2>
+                        <p class="dl-meta"><span id="dl-vscode-version">The latest version</span> · Syntax highlighting and formatting · VS Code 1.75 or later</p>
+                    </div>
+                    <a class="btn dl-button" id="dl-vscode" href="<!--@download:vscode-url-->">
+                        <span class="dl-button-icon" id="dl-vscode-icon"></span>
+                        <span>Download the extension</span>
+                    </a>
+                    <p class="dl-file"><code id="dl-vscode-file">a .vsix file</code> · <a href="#vscode">how to install it</a></p>
+                </section>
+
                 <div class="guide-section dl-body">
                     <!--@download:body-->
                 </div>

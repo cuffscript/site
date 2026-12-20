@@ -231,6 +231,13 @@ if (engineDir && fs.existsSync(path.join(engineDir, "engine"))) {
 
 console.log(`cuffc: ${cuffc}`);
 console.log(`code blocks run: ${counts.run} (${counts.outputs} with output compared)   skipped (fragment/skip): ${counts.skipped}   examples run: ${counts.examples}   library names checked: ${counts.names}`);
+// The /brand/ page shows the logo files from the engine's assets/ folder by name: they must still be there.
+if (engineDir && fs.existsSync(path.join(engineDir, "engine"))) {
+    const { brandFiles } = await import("./lib/brand.mjs");
+    const missing = brandFiles().filter((f) => !fs.existsSync(path.join(engineDir, "assets", f)));
+    if (missing.length) fail("scripts/lib/brand.mjs", `names logo files that the engine's assets/ no longer has: ${missing.join(", ")}`);
+}
+
 console.log(`engine metadata: ${metaStatus}`);
 
 // The IDE runs the npm package, not the engine source: say so when the two differ.

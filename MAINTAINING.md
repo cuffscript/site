@@ -34,6 +34,22 @@ Eight entry points, each its own folder so they build to clean URLs:
   (`src/examples/`), each runnable in the page. They are read by the same rules as the IDE's menu
   (`listExampleProjects` in `scripts/lib/reference-pages.mjs` mirrors `src/examples/discover.ts`, and a
   test checks that the two agree).
+- `/brand/` — `brand/index.html` / `scripts/lib/brand.mjs` — the logo and the symbol, shown and offered for
+  download straight from the engine repository's `assets/` folder on `raw.githubusercontent.com` (which sends
+  `Cross-Origin-Resource-Policy: cross-origin`, so the isolated site can show them). The site keeps no copy.
+  `BRAND_ASSETS` names the files; `check:engine` fails when one is no longer in the engine's `assets/`.
+- `/thanks/` — `thanks/index.html` / `src/thanksPage.ts` — the engine repository's `THANKS.md`, read from
+  GitHub as the page opens and rendered by `scripts/lib/thanks-render.mjs` (strict mode, as the changelog), one
+  card per `## ` heading. A new name shows up without rebuilding the site.
+- `404.html` — `src/notFound.ts` — what Cloudflare Pages answers, with the status 404, for an address that
+  matches no page (with a root `404.html` it no longer falls back to the home page). It names the address and
+  offers a search of the reference (`/reference/?q=...` starts that search). `appType: "mpa"` in
+  `vite.config.ts` makes `vite dev` and `vite preview` answer 404 too, instead of the home page.
+- The header (`scripts/lib/site-header.mjs`) has the main pages in `NAV_ITEMS` and the rest in `MORE_ITEMS`,
+  a **More** menu that is a `<details>`, so it opens without JavaScript.
+- The download page's **VS Code** card links the `.vsix` of the latest release of `vscodeRepo` (in
+  `src/siteConfig.json`), which `src/download.ts` asks GitHub for as the page opens; without an answer it
+  links the releases page.
 
 The text of the landing page and the guide is **not** written in HTML: it lives
 in `content/` as Markdown and is turned into HTML at build time (see [Content](#content)). `index.html` and `guide/index.html` are thin shells with
@@ -93,6 +109,9 @@ npm install
 npm run dev     # editing content/**/*.md reloads the page
 npm test        # unit tests for the content pipeline (Node 22+)
 ```
+
+The site builds with Vite 8, which needs Node 20.19 or later; `.node-version` asks Cloudflare Pages
+for Node 22, and `engines` in `package.json` says the same to npm.
 
 `cuffscript-wasm` is published to npm, so a normal install picks it up. To
 test against a local engine build instead (e.g. while iterating on the engine
@@ -307,6 +326,15 @@ deploy target doesn't honor `public/_headers`, add the equivalent
 `Cross-Origin-Embedder-Policy: require-corp` headers there yourself. Without
 them, the IDE falls back to the old "type stdin ahead of time" panel
 automatically — no code changes needed either way.
+
+`public/_headers` also lets browsers keep everything under `/assets/` for a year: those files are named
+after a hash of their content, so a new build gives a changed file a new name.
+
+### The IDE's right-click menu
+
+`src/ui/contextMenu.ts` is the menu (keyboard: arrows, Home, End, Enter, Escape; Shift + right-click keeps
+the browser's own). `src/ide.ts` gives the editor, the output panel and the file tabs their items. **Look
+up** uses the reference's function index, which the IDE loads when the page is idle rather than with it.
 
 ## Build
 

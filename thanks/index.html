@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CuffScript — Thanks</title>
+    <meta name="description" content="The people who have made CuffScript better with their reports, reviews and changes, and what each of them did." />
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CuffScript — Thanks" />
+    <meta property="og:description" content="The people who have made CuffScript better with their reports, reviews and changes, and what each of them did." />
+    <meta property="og:site_name" content="CuffScript" />
+    <meta property="og:url" content="https://cuffscript.pages.dev/thanks/" />
+    <meta property="og:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CuffScript — Thanks" />
+    <meta name="twitter:description" content="The people who have made CuffScript better with their reports, reviews and changes, and what each of them did." />
+    <meta name="twitter:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <div id="site-header-root"></div>
+
+        <main class="dl-shell thanks-shell">
+            <!-- Filled by src/thanksPage.ts from the engine repository's THANKS.md on GitHub. -->
+            <article class="guide-article thanks-article" id="thanks-article" aria-busy="true">
+                <h1>Thanks</h1>
+                <div id="thanks-intro">
+                    <p class="guide-lead" id="thanks-state">Loading the thanks list from GitHub…</p>
+                </div>
+                <noscript>
+                    <p class="guide-lead">This page reads the list from GitHub with JavaScript. Without it, read
+                        <a href="https://github.com/cuffscript/cuffscript/blob/main/THANKS.md">THANKS.md on GitHub</a>.</p>
+                </noscript>
+                <div class="thanks-cards" id="thanks-cards"></div>
+                <p class="thanks-more">Want to help too? Read the <a href="https://github.com/cuffscript/cuffscript/blob/main/CONTRIBUTING.md" target="_blank" rel="noreferrer">contributing guide</a>.</p>
+            </article>
+        </main>
+    </div>
+
+    <script type="module" src="/src/thanksPage.ts"></script>
+</body>
+
+</html>

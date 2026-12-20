@@ -84,5 +84,11 @@ if (input && list && empty && dataEl) {
             input.focus();
         }
     });
+    // /reference/?q=sqrt (the 404 page's search box, or a link) starts with that search.
+    const asked = new URLSearchParams(window.location.search).get("q");
+    if (asked) {
+        input.value = asked.slice(0, 200);
+        input.focus();
+    }
     render();
 }

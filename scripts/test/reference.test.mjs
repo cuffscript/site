@@ -451,6 +451,9 @@ const SHELLS = {
     "/download/": "download/index.html",
     "/changelog/": "changelog/index.html",
     "/examples/": "examples/index.html",
+    "/brand/": "brand/index.html",
+    "/thanks/": "thanks/index.html",
+    "/404.html": "404.html",
 };
 
 // The real engine's changelog, if one is around (a sibling checkout or $CUFFSCRIPT_ENGINE): /changelog/ is

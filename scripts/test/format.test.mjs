@@ -9,7 +9,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const pkgDir = path.join(root, "node_modules/cuffscript-wasm");
-const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
+// The engine-compat workflow runs the tests without `npm install`: then the package tests are skipped.
+const installed = fs.existsSync(path.join(pkgDir, "dist/cuffscript.wasm"));
+const skip = installed ? false : "cuffscript-wasm is not installed (run npm install)";
+const pkg = installed ? JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8")) : null;
 
 async function loadModule() {
     const { default: create } = await import(pathToFileURL(path.join(pkgDir, "dist/cuffscript.mjs")).href);
@@ -24,14 +27,14 @@ async function loadModule() {
     });
 }
 
-const mod = await loadModule();
+const mod = installed ? await loadModule() : null;
 
-test("the installed package has the formatter and says its version", () => {
+test("the installed package has the formatter and says its version", { skip }, () => {
     assert.equal(typeof mod.cuffFormat, "function", "update cuffscript-wasm to 6.11.0 or later");
     assert.equal(mod.cuffVersion(), pkg.version);
 });
 
-test("cuffFormat lays a program out in the house style (the example of the cufffmt reference)", () => {
+test("cuffFormat lays a program out in the house style (the example of the cufffmt reference)", { skip }, () => {
     const messy = [
         "func   area( number w,number h=2 )   do:",
         "  if w*h>10    do:",
@@ -58,7 +61,7 @@ test("cuffFormat lays a program out in the house style (the example of the cufff
     assert.equal(mod.cuffFormat(tidy).text, tidy, "formatted text formats to itself");
 });
 
-test("a source with a syntax error is refused with the reason, and nothing is formatted", () => {
+test("a source with a syntax error is refused with the reason, and nothing is formatted", { skip }, () => {
     const out = mod.cuffFormat("if x > 1 do:\n    print(x)\n");
     assert.equal(out.success, false);
     assert.equal(out.text, "");

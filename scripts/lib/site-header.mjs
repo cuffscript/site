@@ -29,6 +29,13 @@ export const NAV_ITEMS = [
     ["download", "Download", "/download/"],
 ];
 
+/** The header's "More" menu: the pages that are not in the main navigation. */
+export const MORE_ITEMS = [
+    ["changelog", "Changelog", "/changelog/"],
+    ["brand", "Logo and symbol", "/brand/"],
+    ["thanks", "Thanks", "/thanks/"],
+];
+
 /** "/reference/dlc/math/index.html" → "reference"; "/" or "/index.html" → "home". */
 export function navKeyFromPath(pagePath) {
     const first = String(pagePath ?? "/").split("/").filter(Boolean)[0] ?? "";
@@ -39,11 +46,16 @@ export function renderSiteHeader(active) {
     const nav = NAV_ITEMS.map(
         ([key, label, href]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`,
     ).join("\n        ");
+    const moreActive = MORE_ITEMS.some(([key]) => key === active);
+    const more = MORE_ITEMS.map(
+        ([key, label, href]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`,
+    ).join("");
     return `
     <header class="site-header">
       <a class="brand" href="/">${BRAND_MARK}<span>CuffScript</span></a>
       <nav class="site-nav">
         ${nav}
+        <details class="nav-more"><summary${moreActive ? ' class="active"' : ""}>More</summary><div class="nav-more-menu">${more}</div></details>
       </nav>
       <div class="header-spacer"></div>
       <div class="header-actions">

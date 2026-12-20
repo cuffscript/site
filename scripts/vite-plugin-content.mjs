@@ -39,7 +39,7 @@ export default function cuffContent() {
             virtualPages = virtualReferencePages(root);
             virtualIds = new Set(virtualPages.values());
             const input = Object.fromEntries([...virtualPages].map(([slug, file]) => [`reference-${slug.replace(/\//g, "-")}`, file]));
-            return { build: { rollupOptions: { input } } };
+            return { build: { rolldownOptions: { input } } };
         },
 
         configResolved(config) {

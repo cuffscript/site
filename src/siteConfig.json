@@ -1,6 +1,7 @@
 {
     "repo": "cuffscript/cuffscript",
     "branch": "main",
+    "vscodeRepo": "cuffscript/cuffscript-vscode",
     "newsCount": 3,
     "viewBytecode": true
 }

@@ -16,6 +16,9 @@ const shells = {
     download: "download/index.html",
     changelog: "changelog/index.html",
     examples: "examples/index.html",
+    brand: "brand/index.html",
+    thanks: "thanks/index.html",
+    "404": "404.html",
     reference: "reference/index.html",
 };
 // "reference/dlc/math" is a page of the reference: the reference shell, told which page it is.

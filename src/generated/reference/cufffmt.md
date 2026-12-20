@@ -9,7 +9,8 @@ that the formatter cannot prove unchanged in meaning is reported and left as it 
 Build it with `formatter/build.sh` (Linux and macOS) or `formatter\build.bat` (Windows); see
 [Building](https://github.com/cuffscript/cuffscript/blob/main/docs/contributing/building.md). The Windows installer puts it beside `cuffc` and `cuffsh`, the IDE runs it for
 **Edit > Format Document** ([the IDE](https://github.com/cuffscript/cuffscript/blob/main/docs/guide/ide.md#editing)), and the npm package offers the same formatter as
-`cuffFormat` ([the package's README](https://github.com/cuffscript/cuffscript/blob/main/npm/README.md#api)).
+`cuffFormat` ([the package's README](https://github.com/cuffscript/cuffscript/blob/main/npm/README.md#api)). The [CuffScript extension for Visual Studio Code](https://github.com/cuffscript/cuffscript-vscode#formatting)
+runs `cufffmt` for **Format Document** and format on save.
 
 ```cuff
 func   area( number w,number h=2 )   do:

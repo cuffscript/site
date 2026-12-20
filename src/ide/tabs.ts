@@ -4,6 +4,7 @@ export interface TabBarCallbacks {
     onSelect: (path: string) => void;
     onAdd: () => void;
     onClose: (path: string) => void;
+    onContextMenu?: (path: string, event: MouseEvent) => void;
 }
 
 export class TabBar {
@@ -37,6 +38,11 @@ export class TabBar {
             }
 
             tab.addEventListener("click", () => this.callbacks.onSelect(path));
+            tab.addEventListener("contextmenu", (event) => {
+                if (event.shiftKey || !this.callbacks.onContextMenu) return;
+                event.preventDefault();
+                this.callbacks.onContextMenu(path, event);
+            });
             this.container.appendChild(tab);
         }
 

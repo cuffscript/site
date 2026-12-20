@@ -53,6 +53,15 @@ make
 
 [Running programs on your own computer](/guide/#running-locally) in the guide lists `cuffc`'s options.
 
+## Visual Studio Code {#vscode}
+
+The extension colours `.cuff` files (keywords, types, functions, strings and f-strings, and pattern literals down to their tokens), knows the built-in and library functions, sets up `note:` comments, brackets and quotes, and formats a file with **Format Document** (Shift+Alt+F) or on save.
+
+1. Download the `.vsix` file with the button above.
+2. In VS Code, open the **Extensions** view, choose the **...** menu and **Install from VSIX...**, and pick the file. Or, in a terminal: `code --install-extension` followed by the file's name.
+
+Formatting runs `cufffmt`, the [formatter](/reference/cufffmt/) that the installer puts on your `PATH`; the extension finds it there, or in the installer's folders on Windows. To format every time you save, add `"[cuffscript]": { "editor.formatOnSave": true }` to your VS Code settings. The extension's source, its settings and its releases are on [GitHub]({{download.vscodeRepoUrl}}).
+
 ## Other ways to get CuffScript {#other-ways}
 
 - **[The browser IDE](/ide/)** runs the same engine, compiled to WebAssembly, with nothing to install.

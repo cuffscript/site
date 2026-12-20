@@ -27,6 +27,7 @@ On Windows 10 or 11, the installer sets up `cuffc`, the `cuffsh` shell, the `cuf
 
 <div class="home-cta">
 <a class="btn btn-primary" href="/download/">Download for Windows</a>
+<a class="btn" href="/download/#vscode">Get the VS Code extension</a>
 </div>
 
 On any platform, a C++17 compiler is all you need to build `cuffc` from source. File reading and writing (`DLC:filesystem`) is available only in this native CLI; it is blocked in the browser IDE.

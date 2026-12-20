@@ -22,6 +22,40 @@ ERROR: [{{error.DivisionByZero}}] Runtime Error at line 3, column 9
 
 The tag in brackets, here {{error.DivisionByZero}}, identifies the error: `E`, then a category digit, a dash and a number. A program that ends with an error exits with a non-zero status. In this IDE the output panel shows the report in red and the run status changes to Error. Mistakes in the source itself (a stray character, a space before a colon, an unterminated text, a missing `end`, bad indentation) are found before the program runs; the engine reports them as a syntax error and the message says what is wrong.
 
+### Where a mistake in the source is reported {#error-position}
+
+A statement that stops too early is reported on **its own line**, where it ends, and not on the line after it:
+
+```cuff error=UnexpectedToken
+number total =
+```
+
+```text vars
+ERROR: [{{error.UnexpectedToken}}] Syntax Error at line 1, column 15
+  |
+1 | number total =
+  |               ^ unexpected end of line in expression
+```
+
+A block that is never closed can only be noticed at the end of the code, so that is where the report points; its hint names the line that opened the block, which is usually where the mistake is:
+
+```cuff error=UnexpectedToken
+number x = 1
+if x > 0 do:
+    print(x)
+```
+
+```text vars
+ERROR: [{{error.UnexpectedToken}}] Syntax Error at line 3, column 13
+  |
+3 |     print(x)
+  |             ^ expected 'end' to close if statement (got end of file)
+
+  hint: the block opened at line 2, column 1 has no matching 'end'
+```
+
+An error in code that came from another file ([Modules and libraries](#modules)) is drawn from **that file**, and the first line of the report names it, as in `Runtime Error in './lib/ratio.cuff' at line 3, column 17`. A module that cannot be parsed at all is reported at the `use` line that loaded it, followed by the module's own line and mark.
+
 ## Backtraces: the calls that led there {#backtraces}
 
 When the error happens inside a function, the report also lists the calls that led to it. The line `in divide, called from:` names the function where the error happened, and each line under it is one call, innermost first, with the line of the call and the function it was written in. The last line is the call at the top level of the program.
@@ -203,6 +237,16 @@ end
 ```output
 bad age: age is negative
 ```
+
+## Finding a bug {#finding-bugs}
+
+When a program does something you did not expect, these steps find most causes:
+
+- **Print what you have.** `print(type_of(x), x)` settles most questions about a value. Many surprises are a value of another type than you think: a `number` and a `str` are never equal, and `"5" + 1` is an error.
+- **See how the program was read.** **View AST** in this IDE, or `cuffc --ast`, shows the tokens and the syntax tree without running anything, so you can see where a block really ends.
+- **Stop a runaway program.** In this IDE a run stops by itself after 8 seconds, and **Stop** ends it at once. With `cuffc`, `--max-steps 100000` or `--timeout 2000` turns an endless loop into an error with a report.
+- **Try a piece on its own.** Paste a function into a new tab, or into the `cuffsh` shell, which keeps what you declared, and call it with different arguments until it misbehaves.
+- **Make it smaller.** Delete lines until the error goes away, then put back the last one. A short program that shows the problem is also what a bug report needs: if you think the engine itself is wrong, the [contributing guide]({{site.blobUrl}}/CONTRIBUTING.md) says how to report it.
 
 ## Which errors can be caught {#error-codes}
 

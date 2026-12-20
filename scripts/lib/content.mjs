@@ -15,6 +15,7 @@ import path from "node:path";
 import { renderMarkdown, parseFrontmatter, escapeText, escapeAttr, renderInline, ContentError } from "./markdown.mjs";
 import { errorTagNumber } from "./errorTag.mjs";
 import { applySiteChrome } from "./site-header.mjs";
+import { buildBrandPage } from "./brand.mjs";
 import { ERROR_CATEGORIES } from "./engine-docs.mjs";
 import {
     buildExamplesPage,
@@ -119,6 +120,8 @@ export function buildVars(ctx, extra = {}) {
         "download.installerName": release.installerName,
         "download.installerUrl": release.installerUrl,
         "download.releaseUrl": release.releaseUrl,
+        "download.vscodeUrl": `https://github.com/${ctx.site.vscodeRepo}/releases/latest`,
+        "download.vscodeRepoUrl": `https://github.com/${ctx.site.vscodeRepo}`,
         "download.releasesUrl": release.releasesUrl,
         "engine.dlcCount": names.length,
         "engine.dlcNames": names.join(", "),
@@ -444,6 +447,7 @@ export function buildDownloadPage(ctx) {
         version: ctx.meta.engineVersion,
         installerUrl: vars["download.installerUrl"],
         installerName: vars["download.installerName"],
+        vscodeUrl: vars["download.vscodeUrl"],
     };
 }
 
@@ -458,6 +462,7 @@ const PLACEHOLDERS = {
     "<!--@download:version-->": (b) => escapeText(b.download.version),
     "<!--@download:installer-url-->": (b) => escapeAttr(b.download.installerUrl),
     "<!--@download:installer-name-->": (b) => escapeText(b.download.installerName),
+    "<!--@download:vscode-url-->": (b) => escapeAttr(b.download.vscodeUrl),
     "<!--@download:body-->": (b) => b.download.bodyHtml,
     "<!--@reference:title-->": (b) => escapeText(b.reference.title),
     "<!--@reference:description-->": (b) => escapeAttr(b.reference.description),
@@ -466,6 +471,7 @@ const PLACEHOLDERS = {
     "<!--@reference:article-->": (b) => b.reference.articleHtml,
     "<!--@examples:nav-->": (b) => b.examples.navHtml,
     "<!--@examples:article-->": (b) => b.examples.articleHtml,
+    "<!--@brand:article-->": (b) => b.brand.articleHtml,
 };
 
 /**
@@ -496,6 +502,9 @@ export function applyContent(html, ctx, pagePath = "/") {
         },
         get examples() {
             return (built.examples ??= buildExamplesPage(ctx));
+        },
+        get brand() {
+            return (built.brand ??= buildBrandPage(ctx));
         },
     };
     let out = html;

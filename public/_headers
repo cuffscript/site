@@ -1,3 +1,8 @@
 /*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
+
+# Everything under /assets/ is named after a hash of its content, so a changed file gets a new name: the old
+# one can be kept for good. (Cloudflare Pages otherwise makes the browser ask again on every visit.)
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

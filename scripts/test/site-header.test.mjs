@@ -6,12 +6,12 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { applySiteChrome, navKeyFromPath, NAV_ITEMS, renderSiteHeader, THEME_STORAGE_KEY } from "../lib/site-header.mjs";
+import { applySiteChrome, MORE_ITEMS, navKeyFromPath, NAV_ITEMS, renderSiteHeader, THEME_STORAGE_KEY } from "../lib/site-header.mjs";
 import { applyContent, loadContext } from "../lib/content.mjs";
 import { buildExamplesPage } from "../lib/reference-pages.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const SHELLS = ["index.html", ...fs.readdirSync(root).filter((d) => fs.existsSync(path.join(root, d, "index.html")) && d !== "dist" && d !== "node_modules").map((d) => `${d}/index.html`)];
+const SHELLS = ["index.html", "404.html", ...fs.readdirSync(root).filter((d) => fs.existsSync(path.join(root, d, "index.html")) && d !== "dist" && d !== "node_modules").map((d) => `${d}/index.html`)];
 
 function themeScriptOf(html) {
     const m = /<script>(try\{[^<]*)<\/script>/.exec(html);
@@ -42,13 +42,14 @@ test("navKeyFromPath: the first segment of the page's path, or home", () => {
 });
 
 test("renderSiteHeader marks only the current page, and both theme icons are present", () => {
-    for (const [key, , href] of NAV_ITEMS) {
+    for (const [key, , href] of [...NAV_ITEMS, ...MORE_ITEMS]) {
         const html = renderSiteHeader(key);
         assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1, key);
         assert.match(html, new RegExp(`<a href="${href}" aria-current="page">`));
     }
     const home = renderSiteHeader("home");
     assert.doesNotMatch(home, /aria-current/);
+    assert.match(home, /<details class="nav-more"><summary>More<\/summary><div class="nav-more-menu"><a href="\/changelog\/">Changelog<\/a>/);
     assert.match(home, /<button id="theme-toggle"[^>]*><span class="theme-icon-dark"><svg[\s\S]*<\/span><span class="theme-icon-light"><svg/);
 });
 
@@ -84,8 +85,10 @@ test("every page shell comes out of the build with the header and the theme scri
         assert.match(html, /<div id="site-header-root">\s*<header class="site-header">/, shell);
         const key = navKeyFromPath(pagePath);
         const current = html.match(/<nav class="site-nav">[\s\S]*?<\/nav>/)[0].match(/<a href="([^"]+)" aria-current="page">/);
-        if (NAV_ITEMS.some(([k]) => k === key)) assert.equal(current?.[1], `/${key}/`, shell);
+        if ([...NAV_ITEMS, ...MORE_ITEMS].some(([k]) => k === key)) assert.equal(current?.[1], `/${key}/`, shell);
         else assert.equal(current, null, shell);
+        // A page of the "More" menu marks the menu too, so the header shows where you are while it is closed.
+        assert.equal(/<summary class="active">More<\/summary>/.test(html), MORE_ITEMS.some(([k]) => k === key), shell);
     }
 });
 
