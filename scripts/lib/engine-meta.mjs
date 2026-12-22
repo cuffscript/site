@@ -133,8 +133,10 @@ export function extractEngineMeta(engineDir) {
     const kwBody = braceBody(kw.text, kw.match.index);
     const entries = [...kwBody.matchAll(/\{\s*"([^"]+)"\s*,\s*TokenType::([A-Z_]+)\s*\}/g)].map((m) => [m[1], m[2]]);
     if (entries.length < 10) throw new Error("keyword map looks empty — the lexer layout may have changed");
-    const literals = entries.filter(([, t]) => ["TRUE", "FALSE", "EMPTY"].includes(t)).map(([w]) => w);
-    const keywords = entries.filter(([, t]) => !["TRUE", "FALSE"].includes(t)).map(([w]) => w);
+    // 6.11.1 renamed the tokens TRUE and FALSE to KW_TRUE and KW_FALSE; both spellings are read.
+    const isToken = (t, names) => names.includes(t.replace(/^KW_/, ""));
+    const literals = entries.filter(([, t]) => isToken(t, ["TRUE", "FALSE", "EMPTY"])).map(([w]) => w);
+    const keywords = entries.filter(([, t]) => !isToken(t, ["TRUE", "FALSE"])).map(([w]) => w);
 
     // Type names are not reserved words: they come from the table behind `set <type> name`.
     const typeFn = src.find(/builtinTypeFromName\s*\([^)]*\)\s*\{/, "builtinTypeFromName()");

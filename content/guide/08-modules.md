@@ -612,7 +612,7 @@ if res["ok"] do:
 end
 ```
 
-`network_request` is the general form. The method is `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, in capitals, and the headers are a map from names to texts. The headers that say how the message is carried (`Host`, `Content-Length` and their like) are the library's to write, and giving one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}). When a redirect leads to another host or port, headers such as `Authorization` and `Cookie` are not sent on. Nothing is encrypted, so send a password or a token only over a network you trust. To put a text into a URL, encode it with `hash_url_encode` ([`DLC:hash`](#dlc-hash)).
+`network_request` is the general form. The method is `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, in capitals, and the headers are a map from names to texts. The headers that say how the message is carried (`Host`, `Content-Length` and their like) are the library's to write, and giving one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}). When a redirect leads to another host or port, headers such as `Authorization` and `Cookie` are not sent on. A response that is cut short, before the length the server announced, is an error and never a shorter text. Nothing is encrypted, so send a password or a token only over a network you trust. To put a text into a URL, encode it with `hash_url_encode` ([`DLC:hash`](#dlc-hash)).
 
 ```cuff skip
 use DLC:network, DLC:json

@@ -45,6 +45,9 @@ Eight entry points, each its own folder so they build to clean URLs:
   matches no page (with a root `404.html` it no longer falls back to the home page). It names the address and
   offers a search of the reference (`/reference/?q=...` starts that search). `appType: "mpa"` in
   `vite.config.ts` makes `vite dev` and `vite preview` answer 404 too, instead of the home page.
+- Icons: `public/favicon.svg`, and `public/apple-touch-icon.png` (180x180) for the iOS home screen. The latter is
+  the engine's `assets/cuffscript_symbol_512.png` on a full square of its green, as iOS shows transparency as black
+  and rounds the corners itself. A new page shell needs both `<link>` lines.
 - The header (`scripts/lib/site-header.mjs`) has the main pages in `NAV_ITEMS` and the rest in `MORE_ITEMS`,
   a **More** menu that is a `<details>`, so it opens without JavaScript.
 - The download page's **VS Code** card links the `.vsix` of the latest release of `vscodeRepo` (in

@@ -69,7 +69,7 @@ false true
 
 ### Your own sets
 
-Write characters inside brackets to make a set. `[abc]` is one of `a`, `b` or `c`, and `[a-z]` is a range (the start of a range may not come after its end). An exclamation mark first makes the set a negation: `[!0-9]` is any character that is not a digit. Inside a set every character stands for itself and nothing is escaped, which has a few consequences:
+Write characters inside brackets to make a set. `[abc]` is one of `a`, `b` or `c`, and `[a-z]` is a range (the start of a range may not come after its end). The characters can be from any script: `[가-힣]` is one Hangul syllable, since a range runs over Unicode code points. An exclamation mark first makes the set a negation: `[!0-9]` is any character that is not a digit. Inside a set every character stands for itself and nothing is escaped, which has a few consequences:
 
 - A word that is not one of the named tokens is a set of its letters. `[nope]` is not an error; it matches one of `n`, `o`, `p` or `e`. A misspelt token such as `[nun]` therefore quietly matches the wrong thing, so check your spelling.
 - `^` is an ordinary member, not negation: `[^a]` matches `^` or `a`. Negation is `!`.
@@ -78,11 +78,13 @@ Write characters inside brackets to make a set. `[abc]` is one of `a`, `b` or `c
 ```cuff
 print("3" matches p"[1234]", "x" matches p"[a-z]")
 print("7" matches p"[!0-9]", "%" matches p"[!0-9]", "n" matches p"[nope]")
+print("한" matches p"[가-힣]", "é" matches p"[éè]")
 ```
 
 ```output
 true true
 false true true
+true true
 ```
 
 ## Repeating: counts and quantifiers {#pattern-quantifiers}

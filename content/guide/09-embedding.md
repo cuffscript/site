@@ -209,7 +209,7 @@ The module runs every program with the engine's default options. There is no ste
 
 ## C++ {#embedding-cpp}
 
-The engine is a set of C++17 headers under `engine/`. There is nothing to build or link: include `engine/CuffEngine.h`, the one header a host needs, and compile with `-I` pointing at the repository's root, as C++17 or later (C++20 and C++23 work too). Build with exceptions on (the default); the engine uses them internally and never lets one escape. The headers compile without warnings under `-Wall -Wextra`. Everything lives in the `cuff` namespace, and the class that runs programs is `cuff::Engine`. `cuff::kVersion` is the engine's version as text, and `kVersionMajor`, `kVersionMinor` and `kVersionPatch` are its parts as `constexpr` numbers, so a host can require a version at compile time (`static_assert(cuff::kVersionMinor >= 11)`).
+The engine is a set of C++17 headers under `engine/`. There is nothing to build or link: include `engine/CuffEngine.h`, the one header a host needs, and compile with `-I` pointing at the repository's root, as C++17 or later (C++20 and C++23 work too). With Visual C++ that is `cl /EHsc /utf-8 /std:c++17 /I\path\to\cuffscript host.cpp`. Build with exceptions on (the default); the engine uses them internally and never lets one escape. The headers compile without warnings under `-Wall -Wextra`, and under `/W4` with Visual C++. Everything lives in the `cuff` namespace, and the class that runs programs is `cuff::Engine`. `cuff::kVersion` is the engine's version as text, and `kVersionMajor`, `kVersionMinor` and `kVersionPatch` are its parts as `constexpr` numbers, so a host can require a version at compile time (`static_assert(cuff::kVersionMinor >= 11)`).
 
 ```cpp
 // host.cpp
@@ -437,7 +437,7 @@ The [C++ API reference](/reference/cpp-api/) lists every type and function, and 
 
 ## From any other language: run cuffc {#embedding-cli}
 
-A program in Python, Go, Rust or any other language does not need bindings. Start `cuffc` as a child process, give it the source on standard input (`-` or no file name means "read the script from standard input"), and read standard output, standard error and the exit status. A program that ends with an error exits with status 1 and writes the report, with an `ERROR:` prefix, to standard error; one that calls `exit(status)` ends with that status. Arguments after the script name (or after `-`) reach the script's `args()`. The limits are flags:
+A program in Python, Go, Rust or any other language does not need bindings. Start `cuffc` as a child process, give it the source on standard input (`-` or no file name means "read the script from standard input"), and read standard output, standard error and the exit status. A program that ends with an error exits with status 1 and writes the report, with an `ERROR:` prefix, to standard error; the status is also 1 when the output could not be written, as on a full disk; one that calls `exit(status)` ends with that status. Arguments after the script name (or after `-`) reach the script's `args()`. The limits are flags:
 
 | Flag | Meaning |
 |---|---|

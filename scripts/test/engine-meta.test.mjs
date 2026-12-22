@@ -116,6 +116,14 @@ test("extracts version, keywords, types, literals, libraries, functions and erro
     ]);
 });
 
+test("true and false are literals under their token names since 6.11.1 (KW_TRUE, KW_FALSE) too", () => {
+    const files = baseFiles();
+    files["engine/lexer/KeywordClassifier.h"] = KEYWORDS.replace("::TRUE", "::KW_TRUE").replace("::FALSE", "::KW_FALSE");
+    const meta = extractEngineMeta(fakeEngine(files));
+    assert.deepEqual(meta.literals, ["true", "false", "empty"]);
+    assert.ok(!meta.keywords.includes("true") && !meta.keywords.includes("false"));
+});
+
 test("finds functions registered through helper lambdas, ignoring comments, strings and char literals", () => {
     const meta = extractEngineMeta(fakeEngine(baseFiles()));
     assert.deepEqual(meta.dlc.math.functions.sort(), ["math_abs", "math_after_char_literal", "math_sin", "math_sqrt"]);
