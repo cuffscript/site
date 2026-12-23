@@ -4,7 +4,7 @@
 import "./styles/base.css";
 import { initColorScheme } from "./ui/colorScheme";
 import { renderHeader } from "./ui/header";
-import { ago, isActive, latestChecks, nextDelay, overall, renderRepo, runsUrl } from "../scripts/lib/status-render.mjs";
+import { ago, deployCheck, isActive, latestChecks, nextDelay, overall, renderRepo, requestUrls } from "../scripts/lib/status-render.mjs";
 import type { StatusRepo, StatusResult } from "../scripts/lib/status-render.mjs";
 import siteConfig from "./siteConfig.json";
 
@@ -24,6 +24,8 @@ const entries: Entry[] = (siteConfig.statusRepos as StatusRepo[]).map((repo) => 
     return { ...repo, checks: null, error: null, card, dueAt: 0 };
 });
 
+const requestsPerRound = entries.reduce((n, e) => n + requestUrls(e).length, 0);
+
 // GitHub's count of the requests this address may still make, from the last answer.
 let remaining: number | null = null;
 let resetAt: number | null = null;
@@ -34,29 +36,39 @@ function readLimit(res: Response): void {
     const left = res.headers.get("x-ratelimit-remaining");
     const reset = res.headers.get("x-ratelimit-reset");
     if (left === null || reset === null) return;
-    remaining = Number(left);
-    resetAt = Number(reset) * 1000;
+    const resetMs = Number(reset) * 1000;
+    // Answers can arrive out of order: within one hour's count the lowest number is the newest.
+    remaining = remaining !== null && resetAt === resetMs ? Math.min(remaining, Number(left)) : Number(left);
+    resetAt = resetMs;
+}
+
+class LimitReached extends Error {}
+
+async function ask(url: string): Promise<unknown> {
+    const res = await fetch(url, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20_000) });
+    readLimit(res);
+    if (res.status === 403 || res.status === 429) throw new LimitReached();
+    if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
+    return res.json();
+}
+
+function listOf(data: unknown, key: string): unknown[] {
+    const list = (data as Record<string, unknown> | null)?.[key];
+    if (!Array.isArray(list)) throw new Error("unexpected answer");
+    return list;
 }
 
 async function refresh(entry: Entry): Promise<void> {
     try {
-        const res = await fetch(runsUrl(entry), {
-            headers: { Accept: "application/vnd.github+json" },
-            signal: AbortSignal.timeout(20_000),
-        });
-        readLimit(res);
-        if (res.status === 403 || res.status === 429) {
-            entry.error = "GitHub's hourly limit for requests from your network is used up; this page tries again when it ends.";
-            return;
-        }
-        if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
-        const data = (await res.json()) as { workflow_runs?: unknown[] };
-        if (!Array.isArray(data.workflow_runs)) throw new Error("unexpected answer");
-        entry.checks = latestChecks(data.workflow_runs, entry);
+        const [runs, deploys] = await Promise.all(requestUrls(entry).map(ask));
+        const checks = latestChecks(listOf(runs, "workflow_runs"), entry);
+        if (entry.deploy) checks.push(deployCheck(listOf(deploys, "check_runs"), entry));
+        entry.checks = checks;
         entry.error = null;
         checkedAt = new Date().toISOString();
-    } catch {
-        entry.error = entry.checks ? "The last refresh failed, so this may be out of date." : "The checks could not be loaded.";
+    } catch (err) {
+        if (err instanceof LimitReached) entry.error = "GitHub's hourly limit for requests from your network is used up; this page tries again when it ends.";
+        else entry.error = entry.checks ? "The last refresh failed, so this may be out of date." : "The checks could not be loaded.";
     }
 }
 
@@ -90,7 +102,7 @@ async function tick(): Promise<void> {
         const now = Date.now();
         for (const entry of due) {
             const active = entry.checks !== null && isActive(entry.checks);
-            entry.dueAt = now + nextDelay({ active, remaining, resetAt, now, repos: entries.length });
+            entry.dueAt = now + nextDelay({ active, remaining, resetAt, now, requests: requestsPerRound });
         }
         show();
     } finally {

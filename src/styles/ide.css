@@ -336,6 +336,38 @@
     }
 }
 
+/* On a phone the toolbar's buttons are icons (Run and Stop keep their words), so the editor gets the room. */
+@media (max-width: 640px) {
+    .toolbar {
+        gap: 6px;
+        padding: 8px 10px;
+    }
+
+    .toolbar .select {
+        flex: 1 1 150px;
+        min-width: 0;
+    }
+
+    .toolbar-divider {
+        display: none;
+    }
+
+    .toolbar .btn:not(.btn-primary):not(.btn-danger) {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    /* Out of sight, but still the button's name for a screen reader. */
+    .toolbar .btn:not(.btn-primary):not(.btn-danger) span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 /* The error code in a report links to its page in the error reference. */
 .console-error-link {
     color: inherit;

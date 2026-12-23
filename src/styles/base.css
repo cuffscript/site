@@ -171,12 +171,7 @@ pre {
     flex-shrink: 0;
     border-bottom: 1px solid var(--border);
     background: var(--bg);
-    overflow-x: auto;
-    overflow-y: hidden;
-}
-
-.site-header::-webkit-scrollbar {
-    height: 8px;
+    position: relative;
 }
 
 .brand,
@@ -271,10 +266,11 @@ pre {
     background: var(--accent-soft);
 }
 
-/* The header scrolls sideways on narrow screens, which would clip the menu: fixed, it escapes that. */
-.nav-more-menu {
-    position: fixed;
-    top: 52px;
+.nav-more-menu,
+.nav-menu-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
     z-index: 100;
     display: flex;
     flex-direction: column;
@@ -290,22 +286,65 @@ pre {
     padding: 8px 12px;
 }
 
-@media (max-width: 899px) {
-    .nav-more-menu {
-        left: 8px;
-        right: 8px;
-    }
+/* A narrow screen has one menu button instead of the navigation. */
+.nav-menu {
+    display: none;
 }
 
-@media (min-width: 900px) {
-    .site-header {
-        overflow: visible;
+.nav-menu summary {
+    list-style: none;
+}
+
+.nav-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.nav-menu[open] summary {
+    background: var(--bg-elevated);
+    color: var(--text);
+}
+
+.nav-menu-list {
+    top: 100%;
+    left: 8px;
+    right: 8px;
+    max-height: calc(100vh - 72px);
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
+}
+
+.nav-menu-list a {
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.nav-menu-list a:hover {
+    background: var(--bg-inset);
+    text-decoration: none;
+}
+
+.nav-menu-list a[aria-current="page"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.nav-menu-list hr {
+    width: 100%;
+    margin: 4px 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+@media (max-width: 899px) {
+    .site-nav {
+        display: none;
     }
 
-    .nav-more-menu {
-        position: absolute;
-        top: calc(100% + 8px);
-        left: 0;
+    .nav-menu {
+        display: block;
     }
 }
 
@@ -782,6 +821,11 @@ pre {
 }
 
 .table-scroll {
+    overflow-x: auto;
+}
+
+/* The guide's tables wrap to fit a narrow screen; only one that still cannot fit scrolls. */
+.table-fit {
     overflow-x: auto;
 }
 
@@ -1765,7 +1809,7 @@ a.code-link:hover code {
     margin-bottom: 6px;
 }
 
-#ref-search {
+.search-input {
     width: 100%;
     box-sizing: border-box;
     padding: 11px 14px;
@@ -1777,7 +1821,7 @@ a.code-link:hover code {
     color: var(--text);
 }
 
-#ref-search:focus {
+.search-input:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
@@ -1839,6 +1883,66 @@ a.code-link:hover code {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* The guide's search and overview (scripts/lib/guide-pages.mjs). */
+.ref-search-results a.guide-hit {
+    grid-template-columns: auto 1fr;
+}
+
+.guide-hit-chapter {
+    font-size: 12px;
+    color: var(--text-faint);
+}
+
+.guide-hit-text {
+    grid-column: 1 / -1;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.guide-hit mark {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.guide-article > .ref-search:first-child {
+    margin-top: 0;
+}
+
+.guide-chapter {
+    padding: 18px 0;
+    border-top: 1px solid var(--border);
+}
+
+.guide-article .guide-chapter h2 {
+    margin: 0 0 4px;
+    padding: 0;
+    border: 0;
+    font-size: 18px;
+}
+
+.guide-chapter-num {
+    display: inline-block;
+    min-width: 28px;
+    color: var(--text-faint);
+}
+
+.guide-article .guide-chapter p {
+    margin: 0 0 8px 28px;
+    color: var(--text-muted);
+}
+
+.guide-article .guide-chapter ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0 0 0 28px;
+    padding: 0;
+    list-style: none;
+    font-size: 13.5px;
 }
 
 .ref-search-empty {
@@ -2012,7 +2116,7 @@ a.code-link:hover code {
 }
 
 @media (max-width: 860px) {
-    .ref-toc-sub {
+    .ref-toc .ref-toc-sub {
         display: none;
     }
 

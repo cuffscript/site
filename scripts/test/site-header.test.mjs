@@ -44,8 +44,13 @@ test("navKeyFromPath: the first segment of the page's path, or home", () => {
 test("renderSiteHeader marks only the current page, and both theme icons are present", () => {
     for (const [key, , href] of [...NAV_ITEMS, ...MORE_ITEMS]) {
         const html = renderSiteHeader(key);
-        assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1, key);
-        assert.match(html, new RegExp(`<a href="${href}" aria-current="page">`));
+        // Once in the navigation and once in the narrow screen's menu.
+        for (const list of [/<nav class="site-nav">[\s\S]*?<\/nav>/, /<nav class="nav-menu-list"[\s\S]*?<\/nav>/]) {
+            const part = html.match(list)[0];
+            assert.equal((part.match(/aria-current="page"/g) ?? []).length, 1, key);
+            assert.match(part, new RegExp(`<a href="${href}" aria-current="page">`));
+            for (const [, , other] of [...NAV_ITEMS, ...MORE_ITEMS]) assert.ok(part.includes(`href="${other}"`), other);
+        }
     }
     const home = renderSiteHeader("home");
     assert.doesNotMatch(home, /aria-current/);

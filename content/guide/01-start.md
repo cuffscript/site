@@ -1,5 +1,6 @@
 ---
 group: Getting started
+summary: What CuffScript is, a first program, this IDE, running programs on your own computer
 home: false
 ---
 

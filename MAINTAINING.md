@@ -4,11 +4,16 @@ How the site is put together and how it stays in step with the engine. For what 
 
 ## Pages
 
-Eight entry points, each its own folder so they build to clean URLs:
+Entry points, each its own folder so they build to clean URLs:
 
 - `/` — `index.html` / `src/home.ts` — landing page.
 - `/ide/` — `ide/index.html` / `src/ide.ts` — the IDE.
-- `/guide/` — `guide/index.html` / `src/guide.ts` — the language guide.
+- `/guide/` and `/guide/<chapter>/` — `guide/index.html` / `src/guide.ts` — the language guide: an overview,
+  then one page per file in `content/guide/`, all from the one shell (virtual pages, as for the reference below).
+  `scripts/lib/guide-pages.mjs` puts the pages together. Link to a section as `/guide/#id` from anywhere, or
+  `#id` within the guide: the build finds the chapter that has it. The overview sends an old `/guide/#id`
+  address, from when the guide was one page, to the right chapter. The search (`src/guideSearch.ts`) looks
+  through the guide's text, which is loaded as `virtual:guide-search` when the box is first used.
 - `/errors/` — `errors/index.html` / `src/errors.ts` — the error reference: every
   error code with its meaning, usual cause, fix and the real report of an
   example, searchable by code, name or message. The entries are rendered at build
@@ -45,6 +50,7 @@ Eight entry points, each its own folder so they build to clean URLs:
   of `statusRepos` (`src/siteConfig.json`), from GitHub's API; `scripts/lib/status-render.mjs` decides what counts
   and how often to ask. The API allows 60 requests an hour per address without signing in, so each repository is
   one request, repeated every minute while a check runs and every five otherwise, spread out when few are left.
+  `deploy` names the check run that reports a deployment (Cloudflare Pages), one more request.
   A new workflow appears by itself. `ignore` names workflows that check nothing (such as the one that restarts
   jobs), and a repository without `branch`, whose workflows run on release tags, is asked for all its runs.
 - `404.html` — `src/notFound.ts` — what Cloudflare Pages answers, with the status 404, for an address that
@@ -55,7 +61,8 @@ Eight entry points, each its own folder so they build to clean URLs:
   the engine's `assets/cuffscript_symbol_512.png` on a full square of its green, as iOS shows transparency as black
   and rounds the corners itself. A new page shell needs both `<link>` lines.
 - The header (`scripts/lib/site-header.mjs`) has the main pages in `NAV_ITEMS` and the rest in `MORE_ITEMS`,
-  a **More** menu that is a `<details>`, so it opens without JavaScript.
+  a **More** menu. Under 900px one menu button holds them all. Both are `<details>`, so they open without
+  JavaScript.
 - The download page's **VS Code** card links the `.vsix` of the latest release of `vscodeRepo` (in
   `src/siteConfig.json`), which `src/download.ts` asks GitHub for as the page opens; without an answer it
   links the releases page.
@@ -117,7 +124,10 @@ in the reference, a library (`DLC:math`) to its page. Plain words such as `count
 npm install
 npm run dev     # editing content/**/*.md reloads the page
 npm test        # unit tests for the content pipeline (Node 22+)
+npm run typecheck && npm run lint
 ```
+
+`.github/workflows/site-ci.yml` runs all of these and the build on every push to `main` and every pull request.
 
 The site builds with Vite 8, which needs Node 20.19 or later; `.node-version` asks Cloudflare Pages
 for Node 22, and `engines` in `package.json` says the same to npm.
@@ -142,7 +152,7 @@ hand. With `npm run dev` running, saving a `.md` file reloads the browser.
 content/
   guide/
     _lead.md           the guide's title and first paragraph
-    01-start.md ...    one file = one group of the table of contents (file name order = contents order)
+    01-start.md ...    one file = one chapter, with a page of its own (file name order = chapter order)
   home/
     00-hero.md ...     one file = one landing-page card (file name order = page order)
   download.md          the text of /download/
@@ -153,8 +163,8 @@ content/
 | To | Do this |
 |---|---|
 | Fix a sentence | Edit the `.md` file and save |
-| Add a guide section | Add `## Title {#english-id}` in a group file; the table of contents follows |
-| Add a guide group | Create `content/guide/NN-name.md` with `group:` at the top; the contents and the landing page's docs grid follow |
+| Add a guide section | Add `## Title {#english-id}` in a chapter file; the sidebar, the overview and the search follow |
+| Add a guide chapter | Create `content/guide/NN-name.md` with `group:` at the top: it is `/guide/name/`; the overview and the landing page's docs grid follow |
 | Add a landing-page card | Create `content/home/NN-name.md` with `id:` and `title:`; the sidebar follows |
 | Reorder | Change the number at the start of the file name |
 | Fix `/errors/` or `/reference/` | Not written here: they come from the engine's `docs/`. Fix the engine's docs, then `npm run update:engine` |
@@ -167,9 +177,10 @@ content/
 
 ```
 ---
-group: Functions                  # guide: the group's name in the table of contents
-summary: Defining functions, ...  # guide: the description on the landing page's docs card (optional)
-home: false                       # guide: leave the group off the landing page
+group: Functions                  # guide: the chapter's title
+summary: Defining functions, ...  # guide: the line under the title, on the overview and on the landing page's docs card
+home: false                       # guide: leave the chapter off the landing page
+slug: functions                   # guide: the address, when it should not be the file name (optional)
 ---
 ```
 
@@ -186,7 +197,7 @@ Ordinary Markdown, plus:
 
 | Write | Result |
 |---|---|
-| `## Title {#id}` | A guide section (`#id` in the URL). A shorter name in the contents: `{#id toc="Short"}` |
+| `## Title {#id}` | A guide section (`#id` in the URL). Unique in the whole guide. A shorter name in the contents: `{#id toc="Short"}` |
 | `` `code` `` `**bold**` `*italic*` `[link](url)` | Inline markup. An outside link (`https://`) opens in a new tab |
 | A table with `\|` columns | A table; write `\|` for a literal bar in a cell |
 | `::: callout Title` … `:::` | A blue note box; `::: warn Title` is the red one |
@@ -243,7 +254,7 @@ code). Never type such numbers by hand: they go stale when the engine or the exa
 | `{{error.Name}}` | The code the engine prints for that error (`{{error.DivisionByZero}}`); never write the code itself |
 | `{{examples.count}}` | How many IDE examples there are |
 | `{{engine.keywords}}` / `{{engine.keywordCount}}` | The reserved words (formatted as code) / how many |
-| `{{docs.count}}` | How many guide groups there are (landing page only) |
+| `{{docs.count}}` | How many guide chapters there are (landing page only) |
 | `{{site.githubUrl}}` `{{site.blobUrl}}` `{{site.cloneUrl}}` `{{site.changelogUrl}}` `{{site.repoName}}` | Repository addresses (`src/siteConfig.json`) |
 
 To fill values inside a code block, use a `vars` fence (` ```vars `). A line of its own can also become a
@@ -352,7 +363,7 @@ npm run build
 ```
 
 Outputs a static site in `dist/` (`index.html`, `ide/index.html`,
-`guide/index.html`, `reference/<page>/index.html`, ...) that can be hosted anywhere that serves static files with
+`guide/<chapter>/index.html`, `reference/<page>/index.html`, ...) that can be hosted anywhere that serves static files with
 correct MIME types for `.wasm`. Most static hosts (Netlify, Vercel, Cloudflare
 Pages, GitHub Pages) resolve `/ide` and `/guide` to their folder's
 `index.html` automatically; if yours doesn't, add a rewrite for

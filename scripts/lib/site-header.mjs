@@ -12,6 +12,7 @@ const ICON_SUN = svg(
     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/>',
 );
 const ICON_MOON = svg('<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>');
+const ICON_MENU = svg('<path d="M4 6h16M4 12h16M4 18h16"/>');
 const ICON_EXTERNAL = svg('<path d="M7 17L17 7"/><path d="M9 7h8v8"/>');
 
 const BRAND_MARK = `<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
@@ -44,13 +45,12 @@ export function navKeyFromPath(pagePath) {
 }
 
 export function renderSiteHeader(active) {
-    const nav = NAV_ITEMS.map(
-        ([key, label, href]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`,
-    ).join("\n        ");
+    const link = ([key, label, href]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`;
+    const nav = NAV_ITEMS.map(link).join("\n        ");
     const moreActive = MORE_ITEMS.some(([key]) => key === active);
-    const more = MORE_ITEMS.map(
-        ([key, label, href]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`,
-    ).join("");
+    const more = MORE_ITEMS.map(link).join("");
+    // The narrow screen's menu: every page in one list, behind a button. CSS shows it or the navigation, never both.
+    const menu = `<details class="nav-menu"><summary class="icon-btn" aria-label="Menu" title="Menu">${ICON_MENU}</summary><nav class="nav-menu-list" aria-label="Site">${NAV_ITEMS.map(link).join("")}<hr />${more}</nav></details>`;
     return `
     <header class="site-header">
       <a class="brand" href="/">${BRAND_MARK}<span>CuffScript</span></a>
@@ -62,6 +62,7 @@ export function renderSiteHeader(active) {
       <div class="header-actions">
         <a id="github-link" class="icon-btn" href="https://github.com/cuffscript/cuffscript" target="_blank" rel="noreferrer" title="GitHub repository">${ICON_EXTERNAL}</a>
         <button id="theme-toggle" class="icon-btn" type="button" title="Toggle theme"><span class="theme-icon-dark">${ICON_SUN}</span><span class="theme-icon-light">${ICON_MOON}</span></button>
+        ${menu}
       </div>
     </header>
   `;

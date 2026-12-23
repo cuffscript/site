@@ -4,20 +4,22 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CuffScript — Guide</title>
-    <meta name="description" content="Learn the CuffScript language syntax and how to use the CuffScript Web IDE." />
+    <!--@guide:head-->
+    <!-- One shell for the overview and every chapter: /guide/ and /guide/<chapter>/ (see scripts/vite-plugin-content.mjs). -->
+    <title><!--@guide:title--></title>
+    <meta name="description" content="<!--@guide:description-->" />
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="CuffScript — Guide" />
+    <meta property="og:title" content="<!--@guide:title-->" />
     <meta property="og:description"
-        content="Learn the CuffScript language syntax and how to use the CuffScript Web IDE." />
+        content="<!--@guide:description-->" />
     <meta property="og:site_name" content="CuffScript" />
-    <meta property="og:url" content="https://cuffscript.pages.dev/guide/" />
+    <meta property="og:url" content="<!--@guide:url-->" />
     <meta property="og:image" content="https://cuffscript.pages.dev/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="CuffScript — Guide" />
+    <meta name="twitter:title" content="<!--@guide:title-->" />
     <meta name="twitter:description"
-        content="Learn the CuffScript language syntax and how to use the CuffScript Web IDE." />
+        content="<!--@guide:description-->" />
     <meta name="twitter:image" content="https://cuffscript.pages.dev/og-image.png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -28,7 +30,7 @@
         <div id="site-header-root"></div>
 
         <main class="guide-shell">
-            <nav class="guide-toc" id="guide-toc">
+            <nav class="guide-toc guide-chapters" id="guide-toc" aria-label="Guide chapters">
                 <!--@guide:toc-->
             </nav>
 

@@ -4,6 +4,7 @@ export interface StatusRepo {
     repo: string;
     branch?: string;
     ignore?: string[];
+    deploy?: string;
 }
 export interface StatusCheck {
     name: string;
@@ -13,6 +14,7 @@ export interface StatusCheck {
     commit: string;
     startedAt: string | null;
     finishedAt: string | null;
+    note?: string;
 }
 export interface StatusResult {
     checks: StatusCheck[] | null;
@@ -20,6 +22,8 @@ export interface StatusResult {
 }
 export declare function actionsUrl(repo: string): string;
 export declare function runsUrl(repo: StatusRepo): string;
+export declare function requestUrls(repo: StatusRepo): string[];
+export declare function deployCheck(checkRuns: unknown[], repo: StatusRepo): StatusCheck;
 export declare function latestChecks(runs: unknown[], options?: { ignore?: string[] }): StatusCheck[];
 export declare function isActive(checks: StatusCheck[]): boolean;
 export declare function nextDelay(o: {
@@ -27,7 +31,7 @@ export declare function nextDelay(o: {
     remaining: number | null;
     resetAt: number | null;
     now: number;
-    repos: number;
+    requests: number;
 }): number;
 export declare function ago(iso: string, now: number): string;
 export declare function overall(repos: StatusResult[]): { state: StatusCheck["state"]; text: string };

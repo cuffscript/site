@@ -5,7 +5,7 @@ summary: "Short, complete recipes for everyday jobs: lists, text, patterns, fail
 
 ## How to use the recipes {#cookbook-intro}
 
-Each recipe is a complete program that runs as shown, and the output under it is what the engine really printed: the site runs every one of them against the engine whenever it is updated. Paste one into the [IDE](/ide/) to change it and see what happens. If a word in a recipe is new, the chapter that explains it is in the table of contents on the left; the recipes themselves are kept short and explain only what is not obvious.
+Each recipe is a complete program that runs as shown, and the output under it is what the engine really printed: the site runs every one of them against the engine whenever it is updated. Paste one into the [IDE](/ide/) to change it and see what happens. If a word in a recipe is new, search the guide for it above; the recipes themselves are kept short and explain only what is not obvious.
 
 Three recipes, in "Files, JSON and time", write a file and need `DLC:filesystem`, which this browser IDE does not allow. Run those with the `cuffc` command on your own computer.
 

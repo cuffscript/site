@@ -59,7 +59,7 @@ test("errors page: the shell has its placeholders and none is left after applyin
 });
 
 test("limits table: every limit of the engine is listed, and {{engine:limits}} is usable in the guide", () => {
-    const guide = buildGuide(ctx);
+    const guide = { articleHtml: buildGuide(ctx).groups.map((g) => g.html).join("\n") };
     assert.ok(guide.articleHtml.includes("ref-table"));
     const table = fs.readdirSync(path.join(root, "content/guide")).map((f) => fs.readFileSync(path.join(root, "content/guide", f), "utf8")).join("\n");
     assert.ok(table.includes("{{engine:limits}}"), "no guide page shows the limits table");

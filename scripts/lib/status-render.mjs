@@ -17,6 +17,15 @@ export function runsUrl({ repo, branch }) {
     return `${API}/repos/${repo}/actions/runs?per_page=100&exclude_pull_requests=true${branch ? `&branch=${encodeURIComponent(branch)}` : ""}`;
 }
 
+/**
+ * The requests one refresh of a repository makes. A deployment is not a workflow: the host reports it as a
+ * check run (named by `deploy`) on the newest commit, which takes a request of its own.
+ */
+export function requestUrls(config) {
+    if (!config.deploy) return [runsUrl(config)];
+    return [runsUrl(config), `${API}/repos/${config.repo}/commits/${encodeURIComponent(config.branch)}/check-runs?check_name=${encodeURIComponent(config.deploy)}`];
+}
+
 /** Workflows GitHub runs itself name each run after its cause ("Push on main"), so they are named here. */
 function workflowName(run) {
     if (run.path === "dynamic/github-code-scanning/codeql") return "CodeQL";
@@ -56,19 +65,38 @@ export function latestChecks(runs, { ignore = [] } = {}) {
         .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
+/**
+ * The deployment of the newest commit, from its check runs. The host may report only once it is done, so no
+ * report yet counts as waiting.
+ */
+export function deployCheck(checkRuns, { deploy, branch }) {
+    const run = checkRuns.reduce((a, b) => (a && Date.parse(a.started_at) >= Date.parse(b.started_at) ? a : b), null);
+    if (!run) return { name: deploy, state: "queued", url: "", branch, commit: "", startedAt: null, finishedAt: null, note: "no report for the latest commit yet" };
+    return {
+        name: deploy,
+        state: stateOf(run),
+        url: run.html_url,
+        branch,
+        commit: String(run.head_sha ?? "").slice(0, 7),
+        startedAt: validDate(run.started_at),
+        finishedAt: run.status === "completed" ? validDate(run.completed_at) : null,
+    };
+}
+
 export const isActive = (checks) => checks.some((c) => c.state === "running" || c.state === "queued");
 
 /**
  * How long to wait before asking about a repository again: a minute while something runs there, else five.
  * GitHub allows 60 requests an hour without signing in, so when half are gone the rest are spread over the
- * time until the count starts again; with none left, the wait lasts until then.
+ * time until the count starts again; with none left, the wait lasts until then. `requests` is what one refresh of
+ * every repository takes.
  */
-export function nextDelay({ active, remaining, resetAt, now, repos }) {
+export function nextDelay({ active, remaining, resetAt, now, requests }) {
     const wanted = active ? MINUTE : 5 * MINUTE;
     if (remaining === null || resetAt === null || resetAt <= now || remaining > PLENTY) return wanted;
     const left = resetAt - now;
-    if (remaining < repos) return left + 1000;
-    return Math.max(wanted, Math.ceil((left * repos) / remaining));
+    if (remaining < requests) return left + 1000;
+    return Math.max(wanted, Math.ceil((left * requests) / remaining));
 }
 
 export function ago(iso, now) {
@@ -104,7 +132,7 @@ function renderCheck(check, repo, now) {
     return (
         `<li class="status-check"><span class="status-pill status-${check.state}">${LABELS[check.state]}</span>` +
         `<a class="status-name" href="${esc(githubUrl(check.url, actionsUrl(repo)))}" target="_blank" rel="noreferrer">${esc(check.name)}</a>` +
-        `<span class="status-meta">${ref} ${time}</span></li>`
+        `<span class="status-meta">${ref} ${check.note ? esc(check.note) : time}</span></li>`
     );
 }
 

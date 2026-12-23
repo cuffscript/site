@@ -28,7 +28,7 @@ import {
     referenceSlugs,
     usesBlockedLibrary,
 } from "../lib/reference-pages.mjs";
-import { applyContent, buildHome, buildGuide, loadContext } from "../lib/content.mjs";
+import { applyContent, buildHome, guideSlugs, buildGuide, loadContext } from "../lib/content.mjs";
 import { ContentError } from "../lib/markdown.mjs";
 import { renderChangelog } from "../lib/changelog-render.mjs";
 
@@ -487,6 +487,8 @@ function renderSite() {
         const url = slug ? `/reference/${slug}/` : "/reference/";
         pages.set(url, applyContent(referenceShell, ctx, `${url}index.html`));
     }
+    const guideShell = fs.readFileSync(path.join(root, "guide/index.html"), "utf8");
+    for (const slug of guideSlugs(root).filter(Boolean)) pages.set(`/guide/${slug}/`, applyContent(guideShell, ctx, `/guide/${slug}/index.html`));
     pages.set("/ide/", fs.readFileSync(path.join(root, "ide/index.html"), "utf8"));
     return pages;
 }

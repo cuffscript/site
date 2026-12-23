@@ -22,10 +22,10 @@ const shells = {
     "404": "404.html",
     reference: "reference/index.html",
 };
-// "reference/dlc/math" is a page of the reference: the reference shell, told which page it is.
-const shell = shells[page] ?? (page.startsWith("reference/") ? shells.reference : undefined);
+// "reference/dlc/math" is a page of the reference: the reference shell, told which page it is. "guide/classes" likewise.
+const shell = shells[page] ?? (page.startsWith("reference/") ? shells.reference : page.startsWith("guide/") ? shells.guide : undefined);
 if (!shell) {
-    console.error("usage: node scripts/render-content.mjs <home|guide|errors|download|changelog|examples|reference|reference/<page>> [--out <dir>]");
+    console.error("usage: node scripts/render-content.mjs <home|guide|guide/<chapter>|errors|download|changelog|examples|reference|reference/<page>> [--out <dir>]");
     process.exit(2);
 }
 try {

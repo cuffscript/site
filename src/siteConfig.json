@@ -10,7 +10,7 @@
             "ignore": [".github/workflows/retry-unassigned.yaml"]
         },
         { "title": "VS Code extension", "repo": "cuffscript/cuffscript-vscode" },
-        { "title": "Site", "repo": "cuffscript/site", "branch": "main" }
+        { "title": "Site", "repo": "cuffscript/site", "branch": "main", "deploy": "Cloudflare Pages" }
     ],
     "newsCount": 3,
     "viewBytecode": true

@@ -1,5 +1,6 @@
 ---
 group: Mistakes and limits
+slug: mistakes-and-limits
 summary: Common mistakes, known limitations, related links
 ---
 

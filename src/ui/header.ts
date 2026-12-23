@@ -7,16 +7,18 @@ export function renderHeader(): void {
   const themeToggle = document.getElementById("theme-toggle");
   themeToggle?.addEventListener("click", () => toggleColorScheme());
 
-  // The "More" menu is a <details>, so it opens without JavaScript; this closes it on a click elsewhere or Escape.
-  const more = document.querySelector<HTMLDetailsElement>(".nav-more");
-  if (!more) return;
+  // The "More" menu, and the menu of a narrow screen, are <details>, so they open without JavaScript; this
+  // closes them on a click elsewhere or Escape.
+  const menus = document.querySelectorAll<HTMLDetailsElement>(".nav-more, .nav-menu");
   document.addEventListener("click", (event) => {
-    if (more.open && !more.contains(event.target as Node)) more.open = false;
+    for (const menu of menus) if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && more.open) {
-      more.open = false;
-      more.querySelector("summary")?.focus();
+    if (event.key !== "Escape") return;
+    for (const menu of menus) {
+      if (!menu.open) continue;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
     }
   });
 }

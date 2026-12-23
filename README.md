@@ -28,7 +28,7 @@ end
   files, live `input()` in the console, ready-made examples, and views of the tokens, syntax tree and bytecode. **Share link**
   turns a whole program into a URL.
 - **Language guide** ([`/guide/`](https://cuffscript.pages.dev/guide/)): the language from the first program to classes, errors,
-  patterns, libraries, embedding and a cookbook of short recipes. Every example in it is run against the real engine before the
+  patterns, libraries, embedding and a cookbook of short recipes, a page per chapter, with a search. Every example in it is run against the real engine before the
   site is built.
 - **Reference** ([`/reference/`](https://cuffscript.pages.dev/reference/)): the language, every built-in and library function,
   the tools and the limits, taken from the engine's own documentation, with a search that finds a function by its name, its
@@ -43,7 +43,7 @@ end
   `cuffsh` shell, the `cufffmt` formatter, a desktop IDE and the examples; the VS Code extension; and how to build from
   source on other systems.
 - **Status** ([`/status/`](https://cuffscript.pages.dev/status/)): the latest CI run of every workflow of the
-  engine, the VS Code extension and this site, read live from GitHub.
+  engine, the VS Code extension and this site, and the site's last deployment, read live from GitHub.
 - **Logo and Thanks** ([`/brand/`](https://cuffscript.pages.dev/brand/), [`/thanks/`](https://cuffscript.pages.dev/thanks/)):
   the logo and symbol to download, and the people who have helped CuffScript, both read from the main repository.
 - **Runs in place:** a program on any page has a **Run** button that runs it with the real engine right there, and an

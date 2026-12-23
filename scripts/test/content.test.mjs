@@ -7,8 +7,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { applyContent, buildDownloadPage, buildGuide, buildHome, buildVars, loadContext } from "../lib/content.mjs";
+import { applyContent, buildDownloadPage, buildGuide, buildHome, buildVars, guideSlugs, loadContext } from "../lib/content.mjs";
+import { buildGuidePage, buildGuideSearch, guideSlugFromPath, resolveGuideLinks } from "../lib/guide-pages.mjs";
 import { applySiteChrome } from "../lib/site-header.mjs";
 import { ContentError } from "../lib/markdown.mjs";
 
@@ -19,26 +21,102 @@ const home = buildHome(ctx, guide);
 const ids = (html, tag) => [...html.matchAll(new RegExp(`<${tag}[^>]*\\sid="([^"]+)"`, "g"))].map((m) => m[1]);
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-test("guide: section ids are unique and every TOC link points at a real section", () => {
-    const sectionIds = ids(guide.articleHtml, "section");
+const guideHtml = guide.groups.map((g) => g.html).join("\n");
+const chapterPages = guide.groups.map((g) => [g, buildGuidePage(guide, g.slug)]);
+
+test("guide: section ids are unique in the whole guide, and the overview and each chapter's sidebar list them", () => {
+    const sectionIds = ids(guideHtml, "section");
     assert.equal(new Set(sectionIds).size, sectionIds.length, "duplicate section ids");
-    const tocTargets = [...guide.tocHtml.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual([...tocTargets].sort(), [...sectionIds].sort(), "TOC and sections must match one-to-one");
+    const overview = [...buildGuidePage(guide, "").articleHtml.matchAll(/<li><a href="\/guide\/([a-z-]+)\/#([^"]+)"/g)];
+    assert.deepEqual(overview.map((m) => m[2]), sectionIds);
+    for (const [, slug, id] of overview) assert.equal(guide.anchors.get(id), slug);
+    for (const [g, page] of chapterPages) {
+        assert.deepEqual([...page.navHtml.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]), ids(g.html, "section"), g.slug);
+        const all = [...page.articleHtml.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+        assert.equal(new Set(all).size, all.length, `${g.slug}: an id is used twice on the page`);
+    }
 });
 
-test("guide: every group file contributes a TOC group and at least one section", () => {
+test("guide: every file is a chapter with a page of its own, a title, a lead and a way to the next", () => {
     const files = fs.readdirSync(path.join(root, "content/guide")).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
     assert.equal(guide.groups.length, files.length);
-    for (const g of guide.groups) assert.ok(g.sections.length > 0, g.file);
-    assert.equal((guide.tocHtml.match(/guide-toc-group/g) ?? []).length, files.length);
+    assert.deepEqual(guideSlugs(root), ["", ...guide.groups.map((g) => g.slug)]);
+    chapterPages.forEach(([g, page], i) => {
+        assert.ok(g.sections.length > 0, g.file);
+        assert.match(page.articleHtml, /<h1>[^<]+<\/h1>\n<p class="guide-lead">[^<]/, g.slug);
+        assert.ok(page.title.startsWith(g.title), g.slug);
+        assert.ok(page.description.length > 20, g.slug);
+        assert.equal((page.navHtml.match(/aria-current="page"/g) ?? []).length, 1);
+        const next = guide.groups[i + 1];
+        if (next) assert.ok(page.articleHtml.includes(`class="ref-pager-next" href="/guide/${next.slug}/"`), g.slug);
+    });
+    assert.match(buildGuidePage(guide, "").articleHtml, /^<h1>[^<]+<\/h1>\n<p class="guide-lead">/);
+    assert.throws(() => buildGuidePage(guide, "nope"), /no guide chapter/);
 });
 
-test("guide: the page has a title and a lead paragraph", () => {
-    assert.match(guide.articleHtml, /^<h1>[^<]+<\/h1>\n<p class="guide-lead">/);
+test("guide: the page's address says which chapter it is", () => {
+    for (const p of ["/guide/", "/guide/index.html", "/", "", undefined]) assert.equal(guideSlugFromPath(p), "", String(p));
+    for (const p of ["/guide/classes/", "/guide/classes/index.html", "guide/classes", "C:\\x\\guide\\classes\\index.html"]) assert.equal(guideSlugFromPath(p), "classes", p);
+});
+
+test("guide: a link to a section goes to its chapter, and an old /guide/#section address is sent there", () => {
+    const anchors = new Map([["a", "one"], ["b", "two"]]);
+    assert.equal(resolveGuideLinks('<a href="#a"><a href="#b"><a href="/guide/#b"><a href="#own">', anchors, "one"), '<a href="#a"><a href="/guide/two/#b"><a href="/guide/two/#b"><a href="#own">');
+    assert.equal(resolveGuideLinks('<a class="x" href="/guide/#a"><a href="#b">', anchors), '<a class="x" href="/guide/one/#a"><a href="#b">');
+
+    const script = /<script>([\s\S]*)<\/script>/.exec(buildGuidePage(guide, "").headHtml)[1];
+    const open = (hash) => {
+        let to = null;
+        vm.runInNewContext(script, { location: { hash, replace: (u) => (to = u) }, decodeURIComponent });
+        return to;
+    };
+    for (const [id, slug] of guide.anchors) assert.equal(open(`#${id}`), `/guide/${slug}/#${id}`);
+    for (const hash of ["", "#", "#nothing-here", "#%"]) assert.equal(open(hash), null, hash);
+    assert.equal(buildGuidePage(guide, "classes").headHtml, "");
+});
+
+test("guide search: every section is found under its own address, as plain text", () => {
+    const items = buildGuideSearch(guide);
+    const pageIds = new Map(guide.groups.map((g) => [g.slug, new Set([...g.html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
+    for (const id of ids(guideHtml, "section")) assert.ok(items.some((i) => i.u.endsWith(`/#${id}`)), id);
+    for (const i of items) {
+        const [, slug, id] = /^\/guide\/([a-z-]+)\/#(.+)$/.exec(i.u);
+        assert.ok(pageIds.get(slug).has(id), i.u);
+        assert.ok(i.t, i.u);
+        assert.doesNotMatch(i.x, /<\/?(?:p|div|code|a|table|td)\b|&(?:lt|gt|amp);|Open in IDE/, i.u);
+    }
+});
+
+test("guide search: every word must match, headings come first, and the snippet marks the words", async (t) => {
+    let searchGuide;
+    try {
+        ({ searchGuide } = await import("../../src/guideSearch.ts"));
+    } catch {
+        return t.skip("this Node cannot import TypeScript");
+    }
+    const items = [
+        { t: "Loops", c: "Control flow", u: "/1", x: "Sorting is in another place. A loop repeats." },
+        { t: "Sorting a list", c: "Cookbook", u: "/2", x: "Use sort." },
+        { t: "Text", c: "Basics", u: "/3", x: `${"word ".repeat(60)}needle in here` },
+    ];
+    const urls = (q) => searchGuide(items, q).map((h) => h.item.u);
+    assert.deepEqual(urls("sorting"), ["/2", "/1"]);
+    assert.deepEqual(urls("sort  LOOP"), ["/1"]);
+    assert.deepEqual(urls("cookbook"), ["/2"]);
+    assert.deepEqual(urls("sorting zebra"), []);
+    assert.deepEqual(urls("   "), []);
+    const snippet = searchGuide(items, "needle")[0].snippet;
+    assert.equal(snippet[0][0], "…");
+    assert.deepEqual(snippet.filter(([, m]) => m), [["needle", true]]);
+    // The real guide: a topic's own section is the first hit.
+    const real = buildGuideSearch(guide);
+    assert.match(searchGuide(real, "inheritance")[0].item.u, /^\/guide\/classes\//);
+    assert.match(searchGuide(real, "DLC:csv")[0].item.u, /#dlc-csv$/);
+    assert.ok(searchGuide(real, "or_else").length > 3);
 });
 
 test("code is always escaped: no raw '<' ever appears inside a <pre><code> block", () => {
-    for (const html of [guide.articleHtml, home.cardsHtml]) {
+    for (const html of [guideHtml, home.cardsHtml]) {
         for (const m of html.matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)) {
             assert.ok(!m[1].includes("<"), `unescaped '<' in code block: ${m[1].slice(0, 80)}`);
         }
@@ -46,19 +124,19 @@ test("code is always escaped: no raw '<' ever appears inside a <pre><code> block
 });
 
 test("regression: the named-capture example renders as text, not as <year:...> elements", () => {
-    assert.ok(guide.articleHtml.includes("&lt;year:[num]4&gt;-&lt;month:[num]2&gt;-&lt;day:[num]2&gt;"));
-    assert.ok(!/<year|<month|<day/.test(guide.articleHtml));
+    assert.ok(guideHtml.includes("&lt;year:[num]4&gt;-&lt;month:[num]2&gt;-&lt;day:[num]2&gt;"));
+    assert.ok(!/<year|<month|<day/.test(guideHtml));
 });
 
 test("no template syntax leaks into the output ({{...}} or @-placeholders)", () => {
-    for (const html of [guide.articleHtml, guide.tocHtml, home.cardsHtml, home.tocHtml]) {
+    for (const html of [guideHtml, ...chapterPages.map(([, p]) => p.navHtml + p.title + p.description), home.cardsHtml, home.tocHtml]) {
         assert.ok(!/\{\{[\w.:-]+\}\}/.test(html), "unreplaced {{...}}");
         assert.ok(!html.includes("<!--@"), "unreplaced placeholder");
     }
 });
 
 test("generated DLC reference lists every library and every function once per library that has it", () => {
-    const ref = guide.articleHtml.slice(guide.articleHtml.indexOf("<h3>Full function list</h3>"));
+    const ref = guideHtml.slice(guideHtml.indexOf(">Full function list</h3>"));
     const table = ref.slice(0, ref.indexOf("</table>"));
     // length / contains / index_of are registered by several libraries on purpose,
     // so a function must appear once for EACH library that lists it.
@@ -72,13 +150,13 @@ test("generated DLC reference lists every library and every function once per li
 });
 
 test("generated error-code table lists every engine error code", () => {
-    const details = guide.articleHtml.match(/<details>[\s\S]*?<\/details>/)?.[0] ?? "";
+    const details = guideHtml.match(/<details>[\s\S]*?<\/details>/)?.[0] ?? "";
     for (const e of ctx.meta.errorCodes) assert.ok(details.includes(`<code>${e.code}</code>`), e.code);
 });
 
 test("blocked libraries are flagged in the generated reference (so the guide never promises them)", () => {
     for (const name of Object.keys(ctx.policy.blockedDlcs)) {
-        assert.match(guide.articleHtml, new RegExp(`<code>DLC:${name}</code><br /><em>Blocked in this browser IDE</em>`));
+        assert.match(guideHtml, new RegExp(`<code>DLC:${name}</code><br /><em>Blocked in this browser IDE</em>`));
     }
 });
 
@@ -96,11 +174,10 @@ test("home: the hooks home.ts / newsFeed.ts look up by id exist", () => {
     }
 });
 
-test("home: the docs grid is derived from the guide and every link lands on a real section", () => {
-    const items = [...home.cardsHtml.matchAll(/class="home-docs-item" href="\/guide\/#([^"]+)"/g)].map((m) => m[1]);
+test("home: the docs grid is derived from the guide and every link lands on a real chapter", () => {
+    const items = [...home.cardsHtml.matchAll(/class="home-docs-item" href="\/guide\/([^"/]+)\/"/g)].map((m) => m[1]);
     assert.equal(items.length, guide.groups.filter((g) => g.showOnHome).length);
-    const sectionIds = new Set(ids(guide.articleHtml, "section"));
-    for (const id of items) assert.ok(sectionIds.has(id), `docs grid points at missing guide section #${id}`);
+    for (const slug of items) assert.ok(guide.groups.some((g) => g.slug === slug), `docs grid points at missing chapter ${slug}`);
 });
 
 test("home: counts shown in the text come from the real data, not from memory", () => {
@@ -162,7 +239,7 @@ test("authoring mistakes fail the build with file:line, not silently", () => {
 test("{{error.Name}} prints the engine's own tag, and the guide uses it instead of hand-typed codes", () => {
     const tag = ctx.meta.errorCodes.find((e) => e.name === "DivisionByZero").code;
     assert.equal(buildVars(ctx)["error.DivisionByZero"], tag);
-    assert.ok(guide.articleHtml.includes(tag), "the guide shows the tag somewhere");
+    assert.ok(guideHtml.includes(tag), "the guide shows the tag somewhere");
     for (const f of fs.readdirSync(path.join(root, "content/guide")).filter((n) => n.endsWith(".md"))) {
         assert.doesNotMatch(read(`content/guide/${f}`), /\bE\d-\d{3}\b|\bE\d{4}\b/, `${f}: type {{error.Name}} instead of a literal code`);
     }

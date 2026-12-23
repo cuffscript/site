@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ago, isActive, latestChecks, nextDelay, overall, renderRepo, runsUrl } from "../lib/status-render.mjs";
+import { ago, deployCheck, isActive, latestChecks, nextDelay, overall, renderRepo, requestUrls, runsUrl } from "../lib/status-render.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const NOW = Date.parse("2026-01-01T12:00:00Z");
@@ -58,21 +58,34 @@ test("status: the summary never says all passed when something failed, runs or i
 });
 
 test("status: asks sooner while something runs, and stays inside GitHub's hourly limit", () => {
-    const base = { active: false, remaining: 60, resetAt: NOW + 3600_000, now: NOW, repos: 3 };
+    const base = { active: false, remaining: 60, resetAt: NOW + 3600_000, now: NOW, requests: 4 };
     assert.equal(nextDelay(base), 300_000);
     assert.equal(nextDelay({ ...base, remaining: null, resetAt: null, active: true }), 60_000);
     assert.equal(nextDelay({ ...base, remaining: 57, active: true }), 60_000);
-    assert.equal(nextDelay({ ...base, remaining: 20, active: true }), 540_000);
+    assert.equal(nextDelay({ ...base, remaining: 20, active: true }), 720_000);
     assert.equal(nextDelay({ ...base, remaining: 0 }), 3601_000);
     assert.equal(nextDelay({ ...base, remaining: 0, resetAt: NOW - 1 }), 300_000);
-    // Everything running for the whole hour: three repositories never ask more than 60 times.
+    // Everything running for the whole hour: a page never asks more than 60 times.
     let now = NOW, remaining = 60, asked = 0;
     while (now < base.resetAt) {
-        asked += 3; remaining -= 3;
+        asked += 4; remaining -= 4;
         assert.ok(remaining >= 0);
         now += nextDelay({ ...base, active: true, remaining, now });
     }
     assert.ok(asked <= 60, String(asked));
+});
+
+test("status: the site's deployment is a check run of the newest commit, and no report yet is not a pass", () => {
+    const config = { repo: "o/r", branch: "main", deploy: "Some Host" };
+    assert.deepEqual(requestUrls(config), [runsUrl(config), "https://api.github.com/repos/o/r/commits/main/check-runs?check_name=Some%20Host"]);
+    assert.equal(requestUrls({ repo: "o/r" }).length, 1);
+    const report = (o) => ({ status: "completed", conclusion: "success", head_sha: "abcdef0123", html_url: "https://github.com/o/r/runs/1", started_at: "2026-01-01T10:00:00Z", completed_at: "2026-01-01T10:00:00Z", ...o });
+    const done = deployCheck([report({ conclusion: "failure", started_at: "2026-01-01T09:00:00Z" }), report({})], config);
+    assert.deepEqual([done.name, done.state, done.commit], ["Some Host", "passed", "abcdef0"]);
+    assert.equal(deployCheck([report({ status: "in_progress", conclusion: null })], config).state, "running");
+    const none = deployCheck([], config);
+    assert.ok(isActive([none]));
+    assert.match(renderRepo({ title: "T", repo: "o/r", checks: [none], error: null }, NOW), /no report for the latest commit yet/);
 });
 
 test("status: text and addresses from GitHub cannot add markup", () => {

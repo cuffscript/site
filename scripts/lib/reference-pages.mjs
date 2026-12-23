@@ -168,7 +168,7 @@ function buildReferenceIndex(ctx) {
     const articleHtml = [
         `<h1>Reference</h1>`,
         `<p class="guide-lead">The complete definition of CuffScript ${escapeText(ctx.meta.engineVersion)}: the language, all ${fnCount} of its functions (the built-ins and the ${Object.keys(ctx.meta.dlc).length} libraries), the tools and the limits. These pages are the engine's own documentation, and every example with a Run button was run with the real engine before it was published.</p>`,
-        `<div class="ref-search" role="search">\n<label class="ref-search-label" for="ref-search">Search the reference</label>\n<input id="ref-search" type="search" autocomplete="off" spellcheck="false" placeholder="A function, a method, a page or an error code: sqrt, upper, patterns, E4-025" />\n<ul id="ref-search-results" class="ref-search-results" hidden></ul>\n<p id="ref-search-empty" class="ref-search-empty" hidden>Nothing matches. Try part of a name, such as <code>split</code> or <code>json</code>.</p>\n</div>`,
+        `<div class="ref-search" role="search">\n<label class="ref-search-label" for="ref-search">Search the reference</label>\n<input id="ref-search" class="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="A function, a method, a page or an error code: sqrt, upper, patterns, E4-025" />\n<ul id="ref-search-results" class="ref-search-results" hidden></ul>\n<p id="ref-search-empty" class="ref-search-empty" hidden>Nothing matches. Try part of a name, such as <code>split</code> or <code>json</code>.</p>\n</div>`,
         `<script type="application/json" id="ref-search-data">${data}</script>`,
         ...sections,
     ].join("\n");

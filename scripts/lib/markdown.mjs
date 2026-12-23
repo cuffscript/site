@@ -529,8 +529,9 @@ class Renderer {
                     attrs = parseHeadingAttrs(am[1] ?? "");
                     text = text.slice(0, am.index);
                 }
+                const explicitId = Boolean(attrs.id);
                 if (!attrs.id && this.opts.autoIds) attrs.id = this.uniqueSlug(githubSlug(text));
-                out.push({ type: "heading", level, text, attrs, line: lineNo });
+                out.push({ type: "heading", level, text, attrs, explicitId, line: lineNo });
                 i++;
                 continue;
             }
@@ -803,6 +804,7 @@ export function renderMarkdown(source, options = {}) {
             headings.push({
                 level: b.level,
                 id: b.attrs.id,
+                explicitId: b.explicitId,
                 text: plainText(b.text),
                 toc: b.attrs.extra.toc,
                 line: b.line,

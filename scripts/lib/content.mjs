@@ -1,13 +1,13 @@
 // Builds the HTML the site's pages are made of from content/**/*.md.
 //
 //   content/guide/_lead.md      page title + lead paragraph
-//   content/guide/NN-name.md    one TOC group per file (front matter: group, summary, home)
+//   content/guide/NN-name.md    one chapter per file (front matter: group, summary, home, slug)
 //   content/home/NN-name.md     one card per file    (front matter: type, id, title, toc, ...)
 //
-// Everything that can be derived is derived: the guide TOC from the headings,
+// Everything that can be derived is derived: the guide's contents from the headings,
 // the home page's "docs" grid from the guide's groups, counts from the engine
 // metadata, and the DLC / error-code reference tables from that same metadata.
-// The pages made from the engine's own docs (/reference/) and the
+// The guide's pages are put together in guide-pages.mjs. The pages made from the engine's own docs (/reference/) and the
 // examples page are built in reference-pages.mjs.
 
 import fs from "node:fs";
@@ -16,6 +16,7 @@ import { renderMarkdown, parseFrontmatter, escapeText, escapeAttr, renderInline,
 import { errorTagNumber } from "./errorTag.mjs";
 import { applySiteChrome } from "./site-header.mjs";
 import { buildBrandPage } from "./brand.mjs";
+import { buildGuidePage, chapterSlug, guideSlugFromPath, guideUrl, resolveGuideLinks } from "./guide-pages.mjs";
 import { ERROR_CATEGORIES } from "./engine-docs.mjs";
 import {
     buildExamplesPage,
@@ -267,6 +268,17 @@ function makeInclude(ctx) {
     return (name) => (table[name] ? table[name]() : undefined);
 }
 
+/** The guide's pages, for the build (one HTML page each): "" (the overview), then a slug per chapter. */
+export function guideSlugs(root) {
+    const dir = path.join(root, "content/guide");
+    const chapters = listMarkdown(dir).filter((f) => !f.startsWith("_"));
+    return ["", ...chapters.map((f) => chapterSlug(f, parseFrontmatter(fs.readFileSync(path.join(dir, f), "utf8"), f).data))];
+}
+
+/**
+ * Renders every chapter. `anchors` maps each section id (and each "###" heading with an {#id}) to the chapter
+ * that has it, so those ids are unique in the whole guide; other "###" headings get an id for their own page.
+ */
 export function buildGuide(ctx) {
     const dir = path.join(ctx.root, "content/guide");
     const files = listMarkdown(dir);
@@ -277,7 +289,8 @@ export function buildGuide(ctx) {
 
     let lead = "";
     const groups = [];
-    const seenIds = new Map();
+    const anchors = new Map();
+    const slugs = new Set();
 
     for (const file of files) {
         const full = path.join(dir, file);
@@ -290,17 +303,20 @@ export function buildGuide(ctx) {
             continue;
         }
         if (!data.group) throw new ContentError("guide file needs a 'group:' in its front matter", full, 1);
-        const r = renderMarkdown(body, { file: full, firstLine: bodyLine, vars, include, codeLink, tryIt, sections: { className: "guide-section" } });
+        const r = renderMarkdown(body, { file: full, firstLine: bodyLine, vars, include, codeLink, tryIt, autoIds: true, wrapTables: "table-fit", sections: { className: "guide-section" } });
+        const slug = chapterSlug(file, data);
+        if (!/^[a-z0-9-]+$/.test(slug) || slugs.has(slug)) throw new ContentError(`the chapter needs a slug of its own in a-z, 0-9 and "-", not "${slug}"`, full, 1);
+        slugs.add(slug);
+        for (const h of r.headings.filter((x) => x.id && x.explicitId)) {
+            if (anchors.has(h.id)) throw new ContentError(`duplicate section id "${h.id}" (also in the chapter "${anchors.get(h.id)}")`, full, h.line);
+            anchors.set(h.id, slug);
+        }
         const sections = r.headings
             .filter((h) => h.level === 2)
-            .map((h) => {
-                const id = h.id;
-                if (seenIds.has(id)) throw new ContentError(`duplicate section id "${id}" (also in ${seenIds.get(id)})`, full, h.line);
-                seenIds.set(id, file);
-                return { id, label: h.toc ?? h.text, title: h.text };
-            });
+            .map((h) => ({ id: h.id, label: h.toc ?? h.text, title: h.text }));
         if (sections.length === 0) throw new ContentError("guide file has no '## Title {#id}' sections", full, 1);
         groups.push({
+            slug,
             title: String(data.group),
             summary: data.summary === undefined ? "" : renderMarkdownInline(String(data.summary), { file: full, vars }),
             showOnHome: data.home !== false,
@@ -310,20 +326,8 @@ export function buildGuide(ctx) {
         });
     }
 
-    const toc = groups
-        .map(
-            (g) =>
-                `<div class="guide-toc-group">\n<h2>${renderInline(g.title)}</h2>\n` +
-                g.sections.map((s) => `<a href="#${escapeAttr(s.id)}">${escapeText(s.label)}</a>`).join("\n") +
-                `\n</div>`,
-        )
-        .join("\n");
-
-    return {
-        groups,
-        tocHtml: toc,
-        articleHtml: `${lead}\n${groups.map((g) => g.html).join("\n")}`,
-    };
+    for (const g of groups) g.html = resolveGuideLinks(g.html, anchors, g.slug);
+    return { groups, anchors, leadHtml: lead };
 }
 
 /** Inline-only markdown (front matter values), with variables. */
@@ -337,7 +341,7 @@ function docsGridHtml(guide) {
         .filter((g) => g.showOnHome)
         .map(
             (g) =>
-                `<a class="home-docs-item" href="/guide/#${g.sections[0]?.id}">\n<h3>${renderInline(g.title)}</h3>\n<p>${g.summary}</p>\n</a>`,
+                `<a class="home-docs-item" href="${guideUrl(g.slug)}">\n<h3>${renderInline(g.title)}</h3>\n<p>${g.summary}</p>\n</a>`,
         );
     return { html: `<div class="home-docs-grid">\n${items.join("\n")}\n</div>`, count: items.length };
 }
@@ -452,8 +456,12 @@ export function buildDownloadPage(ctx) {
 }
 
 const PLACEHOLDERS = {
-    "<!--@guide:toc-->": (b) => b.guide.tocHtml,
-    "<!--@guide:article-->": (b) => b.guide.articleHtml,
+    "<!--@guide:title-->": (b) => escapeText(b.guidePage.title),
+    "<!--@guide:description-->": (b) => escapeAttr(b.guidePage.description),
+    "<!--@guide:url-->": (b) => escapeAttr(`https://cuffscript.pages.dev${b.guidePage.url}`),
+    "<!--@guide:head-->": (b) => b.guidePage.headHtml,
+    "<!--@guide:toc-->": (b) => b.guidePage.navHtml,
+    "<!--@guide:article-->": (b) => b.guidePage.articleHtml,
     "<!--@home:toc-->": (b) => b.home.tocHtml,
     "<!--@home:cards-->": (b) => b.home.cardsHtml,
     "<!--@errors:filters-->": (b) => b.errors.chipsHtml,
@@ -477,16 +485,20 @@ const PLACEHOLDERS = {
 /**
  * Replaces the @-placeholders in a page shell. Builds lazily: only what is used.
  * pagePath: the page's URL path ("/reference/dlc/math/index.html"); the reference pages share one shell
- * (reference/index.html) and are told apart by it. Every page also gets the pre-rendered header and the early
+ * (reference/index.html), as the guide's chapters do, and are told apart by it. A link to "/guide/#section", in
+ * the text or in a shell, goes to the chapter that has the section. Every page also gets the pre-rendered header and the early
  * theme script (see site-header.mjs).
  */
 export function applyContent(html, ctx, pagePath = "/") {
     html = applySiteChrome(html, pagePath);
-    if (!Object.keys(PLACEHOLDERS).some((p) => html.includes(p))) return html;
+    if (!html.includes('href="/guide/#') && !Object.keys(PLACEHOLDERS).some((p) => html.includes(p))) return html;
     const built = {};
     const lazy = {
         get guide() {
             return (built.guide ??= buildGuide(ctx));
+        },
+        get guidePage() {
+            return (built.guidePage ??= buildGuidePage(lazy.guide, guideSlugFromPath(pagePath)));
         },
         get home() {
             return (built.home ??= buildHome(ctx, lazy.guide));
@@ -511,5 +523,5 @@ export function applyContent(html, ctx, pagePath = "/") {
     for (const [placeholder, fn] of Object.entries(PLACEHOLDERS)) {
         if (out.includes(placeholder)) out = out.split(placeholder).join(fn(lazy));
     }
-    return out;
+    return out.includes('href="/guide/#') ? resolveGuideLinks(out, lazy.guide.anchors) : out;
 }
