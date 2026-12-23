@@ -8,7 +8,8 @@ import "lenis/dist/lenis.css";
 export function initSmoothScroll(): void {
     new Lenis({
         autoRaf: true,
-        lerp: 0.12,
+        // Higher is closer to the browser's own scrolling (1 = no smoothing).
+        lerp: 0.18,
         anchors: true,
         allowNestedScroll: true,
     });
