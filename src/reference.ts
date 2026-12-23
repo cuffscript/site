@@ -1,18 +1,12 @@
 // /reference/ and every /reference/<page>/: the engine's own reference documentation (one shell,
 // reference/index.html; the content is built by scripts/lib/reference-pages.mjs).
 import "./styles/base.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
-import { initSmoothScroll } from "./ui/smoothScroll";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { initRunnables } from "./ui/runnable";
 import { initTocSpy, revealInSidebar } from "./ui/tocSpy";
 import { initCollapsibleToc } from "./ui/collapsibleToc";
 import { searchReference, type SearchItem } from "./referenceSearch";
 
-initColorScheme();
-initSmoothScroll();
-renderHeader();
 scheduleHighlightCuffBlocks();
 initRunnables();
 initCollapsibleToc(document.getElementById("ref-toc"), "Reference");

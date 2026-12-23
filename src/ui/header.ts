@@ -1,4 +1,4 @@
-import { initColorScheme, toggleColorScheme } from "./colorScheme";
+import { toggleColorScheme } from "./colorScheme";
 
 // The header markup and the early theme script are written into every page at build time
 // (scripts/lib/site-header.mjs), so the page paints with them already in place. This only wires up the
@@ -22,5 +22,3 @@ export function renderHeader(): void {
     }
   });
 }
-
-export { initColorScheme };

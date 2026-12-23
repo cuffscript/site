@@ -2,9 +2,6 @@
 // (src/changelogSource.ts) and rendered by scripts/lib/changelog-render.mjs, so a release shows up here
 // without rebuilding the site.
 import "./styles/base.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
-import { initSmoothScroll } from "./ui/smoothScroll";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { initTocSpy } from "./ui/tocSpy";
 import { initCollapsibleToc } from "./ui/collapsibleToc";
@@ -13,10 +10,6 @@ import { renderChangelog } from "../scripts/lib/changelog-render.mjs";
 import siteConfig from "./siteConfig.json";
 import referenceIndex from "./generated/reference/index.json";
 import engineMeta from "./generated/engine-meta.json";
-
-initColorScheme();
-initSmoothScroll();
-renderHeader();
 
 const toc = document.getElementById("guide-toc") as HTMLElement;
 const article = document.getElementById("cl-article") as HTMLElement;

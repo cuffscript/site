@@ -2,14 +2,9 @@
 // siteConfig.json), asked of GitHub's API as the page opens and again while it stays open.
 // What counts, how often to ask and the HTML are in scripts/lib/status-render.mjs.
 import "./styles/base.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
 import { ago, deployCheck, isActive, latestChecks, nextDelay, overall, renderRepo, requestUrls } from "../scripts/lib/status-render.mjs";
 import type { StatusRepo, StatusResult } from "../scripts/lib/status-render.mjs";
 import siteConfig from "./siteConfig.json";
-
-initColorScheme();
-renderHeader();
 
 type Entry = StatusRepo & StatusResult & { card: HTMLElement; dueAt: number };
 

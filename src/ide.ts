@@ -1,8 +1,6 @@
 import siteConfig from "./siteConfig.json";
 import "./styles/base.css";
 import "./styles/ide.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
 import { icons } from "./ui/icons";
 import { EditorManager } from "./ide/editorManager";
 import { ConsoleView } from "./ide/console";
@@ -22,9 +20,6 @@ function el<T extends HTMLElement>(id: string): T {
     if (!found) throw new Error(`missing element #${id}`);
     return found as T;
 }
-
-initColorScheme();
-renderHeader();
 
 const exampleSelect = el<HTMLSelectElement>("example-select");
 const runBtn = el<HTMLButtonElement>("run-btn");

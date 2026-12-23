@@ -1,14 +1,8 @@
 import "./styles/base.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
-import { initSmoothScroll } from "./ui/smoothScroll";
 import { icons } from "./ui/icons";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import siteConfig from "./siteConfig.json";
 
-initColorScheme();
-initSmoothScroll();
-renderHeader();
 scheduleHighlightCuffBlocks();
 
 for (const id of ["dl-icon", "dl-vscode-icon"]) {

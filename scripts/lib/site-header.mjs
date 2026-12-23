@@ -71,16 +71,19 @@ export function renderSiteHeader(active) {
 // Runs before the first paint: the stored choice, else the system preference (same rule as colorScheme.ts).
 const THEME_SCRIPT = `<script>try{var t=localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>`;
 
+// The script every page shares; module scripts run in order, so it runs before the page's own.
+const SITE_SCRIPT = '<script type="module" src="/src/site.ts"></script>';
+
 const HEADER_ROOT = '<div id="site-header-root"></div>';
 
-/** Adds the early theme script to <head> and fills the empty header root. Leaves other HTML untouched. */
+/** Adds the early theme script and the shared page script to <head>, and fills the empty header root. Leaves other HTML untouched. */
 export function applySiteChrome(html, pagePath = "/") {
     let out = html;
     if (out.includes(HEADER_ROOT)) {
         out = out.replace(HEADER_ROOT, () => `<div id="site-header-root">${renderSiteHeader(navKeyFromPath(pagePath))}</div>`);
     }
     if (!out.includes(THEME_SCRIPT) && /<meta charset="UTF-8"\s*\/?>/i.test(out)) {
-        out = out.replace(/<meta charset="UTF-8"\s*\/?>/i, (meta) => `${meta}\n    ${THEME_SCRIPT}`);
+        out = out.replace(/<meta charset="UTF-8"\s*\/?>/i, (meta) => `${meta}\n    ${THEME_SCRIPT}\n    ${SITE_SCRIPT}`);
     }
     return out;
 }

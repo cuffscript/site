@@ -71,7 +71,9 @@ The text of the landing page and the guide is **not** written in HTML: it lives
 in `content/` as Markdown and is turned into HTML at build time (see [Content](#content)). `index.html` and `guide/index.html` are thin shells with
 placeholders.
 
-`scripts/lib/site-header.mjs` writes the shared header (logo, nav, theme toggle) and a tiny theme script into every page at build time, so pages paint with them already in place and there's one place to change them; `src/ui/header.ts` only wires up the toggle.
+`scripts/lib/site-header.mjs` writes the shared header (logo, nav, theme toggle), a tiny theme script and the shared page script into every page at build time, so pages paint with them already in place and there's one place to change them.
+
+That shared page script, `src/site.ts`, runs on every page before the page's own: the colour scheme, the header's menus and toggle, and smooth scrolling (Lenis, set up in `src/ui/smoothScroll.ts`). A new page gets all of it without a line of its own; a page that should not scroll smoothly goes in `NO_SMOOTH_SCROLL` there (the IDE is the only one).
 
 ### Programs that run in the page
 

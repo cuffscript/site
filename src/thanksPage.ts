@@ -1,13 +1,8 @@
 // /thanks/: the people who have helped CuffScript, read from the engine repository's THANKS.md on GitHub as the
 // page opens and rendered by scripts/lib/thanks-render.mjs, so a new name shows up without rebuilding the site.
 import "./styles/base.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
 import { renderThanks, THANKS_PATH } from "../scripts/lib/thanks-render.mjs";
 import siteConfig from "./siteConfig.json";
-
-initColorScheme();
-renderHeader();
 
 const RAW_URL = `https://raw.githubusercontent.com/${siteConfig.repo}/${siteConfig.branch}/${THANKS_PATH}`;
 const BLOB_URL = `https://github.com/${siteConfig.repo}/blob/${siteConfig.branch}/${THANKS_PATH}`;

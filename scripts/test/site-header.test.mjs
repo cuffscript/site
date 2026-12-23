@@ -87,6 +87,11 @@ test("every page shell comes out of the build with the header and the theme scri
         const pagePath = shell === "index.html" ? "/" : `/${shell}`;
         const html = applyContent(fs.readFileSync(path.join(root, shell), "utf8"), ctx, pagePath);
         themeScriptOf(html);
+        // The shared script comes once, before the page's own, and the page does not repeat what it does.
+        const modules = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1]);
+        assert.equal(modules.length, 2, shell);
+        assert.equal(modules[0], "/src/site.ts", shell);
+        assert.doesNotMatch(fs.readFileSync(path.join(root, modules[1]), "utf8"), /initSmoothScroll|renderHeader|initColorScheme/, modules[1]);
         assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png" \/>/, shell);
         assert.match(html, /<div id="site-header-root">\s*<header class="site-header">/, shell);
         const key = navKeyFromPath(pagePath);

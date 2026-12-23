@@ -1,14 +1,8 @@
 import "./styles/base.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
-import { initSmoothScroll } from "./ui/smoothScroll";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { buildHaystack, entryMatches, normaliseQuery } from "./errorSearch";
 import { initRunnables } from "./ui/runnable";
 
-initColorScheme();
-initSmoothScroll();
-renderHeader();
 scheduleHighlightCuffBlocks();
 initRunnables();
 

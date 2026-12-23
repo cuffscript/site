@@ -1,18 +1,12 @@
 // /guide/ (the overview) and every /guide/<chapter>/: one shell, guide/index.html; the content is built by
 // scripts/lib/guide-pages.mjs. An old /guide/#section address is sent on by a script in the overview's head.
 import "./styles/base.css";
-import { initColorScheme } from "./ui/colorScheme";
-import { renderHeader } from "./ui/header";
-import { initSmoothScroll } from "./ui/smoothScroll";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { initRunnables } from "./ui/runnable";
 import { initTocSpy } from "./ui/tocSpy";
 import { initCollapsibleToc } from "./ui/collapsibleToc";
 import { searchGuide, type GuideHit, type GuideSearchItem } from "./guideSearch";
 
-initColorScheme();
-initSmoothScroll();
-renderHeader();
 scheduleHighlightCuffBlocks();
 initRunnables();
 
