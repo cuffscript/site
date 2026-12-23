@@ -10,7 +10,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { applyContent, buildDownloadPage, buildGuide, buildHome, buildVars, guideSlugs, loadContext } from "../lib/content.mjs";
-import { buildGuidePage, buildGuideSearch, guideSlugFromPath, resolveGuideLinks } from "../lib/guide-pages.mjs";
+import { buildGuidePage, buildGuideSearch, guideSlugFromPath, resolveGuideLinks, stripTags } from "../lib/guide-pages.mjs";
 import { applySiteChrome } from "../lib/site-header.mjs";
 import { ContentError } from "../lib/markdown.mjs";
 
@@ -64,7 +64,10 @@ test("guide: a link to a section goes to its chapter, and an old /guide/#section
     assert.equal(resolveGuideLinks('<a href="#a"><a href="#b"><a href="/guide/#b"><a href="#own">', anchors, "one"), '<a href="#a"><a href="/guide/two/#b"><a href="/guide/two/#b"><a href="#own">');
     assert.equal(resolveGuideLinks('<a class="x" href="/guide/#a"><a href="#b">', anchors), '<a class="x" href="/guide/one/#a"><a href="#b">');
 
-    const script = /<script>([\s\S]*)<\/script>/.exec(buildGuidePage(guide, "").headHtml)[1];
+    const { headHtml } = buildGuidePage(guide, "");
+    assert.ok(headHtml.startsWith("<script>") && headHtml.endsWith("</script>"));
+    const script = headHtml.slice("<script>".length, -"</script>".length);
+    assert.ok(!script.includes("</"), "nothing in the data can end the script");
     const open = (hash) => {
         let to = null;
         vm.runInNewContext(script, { location: { hash, replace: (u) => (to = u) }, decodeURIComponent });
@@ -73,6 +76,16 @@ test("guide: a link to a section goes to its chapter, and an old /guide/#section
     for (const [id, slug] of guide.anchors) assert.equal(open(`#${id}`), `/guide/${slug}/#${id}`);
     for (const hash of ["", "#", "#nothing-here", "#%"]) assert.equal(open(hash), null, hash);
     assert.equal(buildGuidePage(guide, "classes").headHtml, "");
+});
+
+test("guide: no tag is left, or formed again, when tags are removed", () => {
+    assert.equal(stripTags("<p>a <code>b</code>c</p><p>d</p>"), " a bc  d ");
+    for (const evil of ["<scr<script>ipt>alert(1)</scr</script>ipt>", "<<b>script>x", "a <script", "<", "<SCRIPT\n>x</SCRIPT x>"]) assert.ok(!stripTags(evil).includes("<"), evil);
+    // A summary's own "<" is text: the page's description must carry it escaped.
+    const evil = { ...guide, groups: guide.groups.map((g, i) => (i ? g : { ...g, summary: "&lt;script&gt;alert(1)&lt;/script&gt; &quot; onload=x" })) };
+    const shell = applyContent('<meta name="description" content="<!--@guide:description-->" />', ctx, `/guide/${guide.groups[0].slug}/index.html`);
+    assert.match(shell, /^<meta name="description" content="[^"<>]+" \/>$/);
+    assert.equal(buildGuidePage(evil, guide.groups[0].slug).description, '<script>alert(1)</script> " onload=x');
 });
 
 test("guide search: every section is found under its own address, as plain text", () => {

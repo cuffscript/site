@@ -72,12 +72,11 @@ export function buildGuidePage(guide, slug) {
     const i = guide.groups.findIndex((g) => g.slug === slug);
     const chapter = guide.groups[i];
     if (!chapter) throw new Error(`there is no guide chapter "${slug}" in content/guide/`);
-    const plainSummary = chapter.summary.replace(/<[^>]+>/g, "");
     const pager = (g, rel) =>
         g ? `<a class="ref-pager-${rel}" href="${guideUrl(g.slug)}"><span>${rel === "prev" ? "Previous" : "Next"}</span>${renderInline(g.title)}</a>` : "<span></span>";
     return {
         title: `${chapter.title} — CuffScript Guide`,
-        description: decode(plainSummary),
+        description: textOf(chapter.summary),
         url: guideUrl(slug),
         headHtml: "",
         navHtml: navHtml(guide, slug),
@@ -94,14 +93,26 @@ export function buildGuidePage(guide, slug) {
 const ENTITIES = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&amp;": "&" };
 const decode = (s) => s.replace(/&(?:lt|gt|quot|#39|amp);/g, (e) => ENTITIES[e]);
 
-/** HTML as the text a reader sees: inline tags leave no gap, every other tag is a space. */
+const NO_GAP_TAG = /^\/?(?:a|code|strong|em|sup|sub|kbd|span)\b/;
+
+/**
+ * HTML without its tags: inline tags leave no gap, every other tag is a space. Everything from a "<" to the
+ * next ">" goes (to the next "<" or the end when there is none), so no "<" is left to form a tag again.
+ */
+export function stripTags(html) {
+    const [text, ...parts] = html.split("<");
+    return parts.reduce((out, part) => {
+        const end = part.indexOf(">");
+        return out + (NO_GAP_TAG.test(part) ? "" : " ") + (end === -1 ? "" : part.slice(end + 1));
+    }, text);
+}
+
+/**
+ * HTML as the text a reader sees. Its entities are decoded, so the result can hold "<": it is text, to be
+ * escaped (escapeAttr, escapeText) or set as textContent, never used as HTML.
+ */
 function textOf(html) {
-    return decode(
-        html
-            .replace(/<div class="runnable-bar">[\s\S]*?<\/div>/g, " ")
-            .replace(/<\/?(?:a|code|strong|em|sup|sub|kbd|span)\b[^>]*>/g, "")
-            .replace(/<[^>]+>/g, " "),
-    )
+    return decode(stripTags(html.replace(/<div class="runnable-bar">[\s\S]*?<\/div>/g, " ")))
         .replace(/\s+/g, " ")
         .trim();
 }
