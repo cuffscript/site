@@ -441,7 +441,7 @@ A program in Python, Go, Rust or any other language does not need bindings. Star
 
 | Flag | Meaning |
 |---|---|
-| `--timeout <ms>` | Stop after this many milliseconds of run time (`0` is unlimited) |
+| `--timeout <ms>` | Stop after this many milliseconds of run time (`0` is unlimited); one long call of a library function can overrun it, so limit the process too when the limit must be hard |
 | `--max-steps <n>` | Stop after this many loop passes plus function calls (`0` is unlimited) |
 | `--no-network` | Switch `DLC:network` off |
 | `--no-filesystem` | Switch `DLC:filesystem` off |

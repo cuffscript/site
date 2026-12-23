@@ -68,7 +68,7 @@ print(math_to_base(2 ** 53 - 1, 10))
 9007199254740991
 ```
 
-**Text.** A `str` is written between double quotes or between single quotes, and it may span several lines. Inside it, `\"`, `\'`, `\\`, `\n` (a new line), `\t` (a tab) and `\r` are escapes; any other backslash sequence is kept exactly as written, which is what lets patterns contain `\.`. Text is made of characters, not bytes, so an accented letter or a Hangul syllable counts as one character.
+**Text.** A `str` is written between double quotes or between single quotes, and it may span several lines; each line break in it is one line feed, whether the file's lines end in LF or CRLF. Inside it, `\"`, `\'`, `\\`, `\n` (a new line), `\t` (a tab) and `\r` are escapes; any other backslash sequence is kept exactly as written, which is what lets patterns contain `\.`. Text is made of characters, not bytes, so an accented letter or a Hangul syllable counts as one character.
 
 **Lists and maps.** A list holds any mix of values, including other lists. A map holds values under string keys, and any other kind of key is an error. A map remembers the order in which its keys were added.
 
@@ -309,7 +309,7 @@ Some details to remember:
 
 ## Comments and the colon rule {#colon-comments}
 
-A single-line comment starts with `note:` and runs to the end of the line, either on its own line or after code. A multi-line comment starts when `note:` is the last thing on its line and runs until the word `endnote`. The comment ends at the **first** `endnote`, wherever it appears (even in the middle of a line), so do not write that word inside the comment's text.
+A single-line comment starts with `note:` and runs to the end of the line, either on its own line or after code. A multi-line comment starts when `note:` is the last thing on its line and runs until the word `endnote`. The comment ends at the **first** `endnote`, wherever it appears (even in the middle of a line), so do not write that word inside the comment's text. What follows `endnote` on its line is ignored when the comment began a line; when the comment began behind code, the statement goes on after it.
 
 ```cuff
 note: a single-line comment

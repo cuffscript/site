@@ -570,13 +570,13 @@ Works with file names as **text**: it never touches the file system, so it behav
 | Function | Result |
 |---|---|
 | `path_join(part, ...)` | The parts joined with `/`. A part that is absolute starts the path again; an empty part adds nothing. |
-| `path_normalize(path)` | The path with `.` parts and doubled slashes removed and each `..` taking away the part before it. A relative path keeps the `..` it cannot resolve. |
+| `path_normalize(path)` | The path with `.` parts and doubled slashes removed and each `..` taking away the part before it. A relative path keeps the `..` it cannot resolve, and stays relative: `a/../C:/x` is `./C:/x`. |
 | `path_basename(path)`, `path_dirname(path)` | The last part, and everything before it (`.` when there is nothing before it). |
 | `path_extension(path)`, `path_stem(path)` | The last part from its last dot (`.gz` of `a.tar.gz`, or an empty text), and the last part without its extension. A name that only starts with a dot, such as `.bashrc`, has no extension. |
 | `path_with_extension(path, extension)` | The path with its extension replaced or added; an empty text removes it. |
 | `path_split(path)` | The parts as a list, the root first when there is one. |
 | `path_is_absolute(path)` | Whether the path begins with a root. |
-| `path_relative(from, to)` | The path that leads from the folder `from` to `to`; both must be absolute with the same root, or both relative. |
+| `path_relative(from, to)` | The relative path that leads from the folder `from` to `to`; both must be absolute with the same root, or both relative. |
 
 ```cuff
 use DLC:path
@@ -612,7 +612,7 @@ if res["ok"] do:
 end
 ```
 
-`network_request` is the general form. The method is `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, in capitals, and the headers are a map from names to texts. The headers that say how the message is carried (`Host`, `Content-Length` and their like) are the library's to write, and giving one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}). When a redirect leads to another host or port, headers such as `Authorization` and `Cookie` are not sent on. A response that is cut short, before the length the server announced, is an error and never a shorter text. Nothing is encrypted, so send a password or a token only over a network you trust. To put a text into a URL, encode it with `hash_url_encode` ([`DLC:hash`](#dlc-hash)).
+`network_request` is the general form. The method is `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, in capitals, and the headers are a map from names to texts. The headers that say how the message is carried (`Host`, `Content-Length` and their like) are the library's to write, and giving one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}). When a redirect leads to another host or port, headers such as `Authorization` and `Cookie` are not sent on. A response that is cut short, before the length the server announced, is an error and never a shorter text. A server may answer before it has read the whole request, to refuse a body that is too large (`413`) for instance, and that answer is returned like any other. Nothing is encrypted, so send a password or a token only over a network you trust. To put a text into a URL, encode it with `hash_url_encode` ([`DLC:hash`](#dlc-hash)).
 
 ```cuff skip
 use DLC:network, DLC:json
