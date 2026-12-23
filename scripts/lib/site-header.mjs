@@ -32,6 +32,7 @@ export const NAV_ITEMS = [
 /** The header's "More" menu: the pages that are not in the main navigation. */
 export const MORE_ITEMS = [
     ["changelog", "Changelog", "/changelog/"],
+    ["status", "Status", "/status/"],
     ["brand", "Logo and symbol", "/brand/"],
     ["thanks", "Thanks", "/thanks/"],
 ];

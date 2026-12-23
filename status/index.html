@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CuffScript — Status</title>
+    <meta name="description" content="Whether the automatic checks of the CuffScript engine, the VS Code extension and this site pass right now, read live from GitHub." />
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CuffScript — Status" />
+    <meta property="og:description" content="Whether the automatic checks of the CuffScript engine, the VS Code extension and this site pass right now, read live from GitHub." />
+    <meta property="og:site_name" content="CuffScript" />
+    <meta property="og:url" content="https://cuffscript.pages.dev/status/" />
+    <meta property="og:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CuffScript — Status" />
+    <meta name="twitter:description" content="Whether the automatic checks of the CuffScript engine, the VS Code extension and this site pass right now, read live from GitHub." />
+    <meta name="twitter:image" content="https://cuffscript.pages.dev/og-image.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <div id="site-header-root"></div>
+
+        <main class="dl-shell status-shell">
+            <!-- Filled by src/statusPage.ts from GitHub's API. The repositories are statusRepos in src/siteConfig.json. -->
+            <article class="guide-article">
+                <h1>Status</h1>
+                <p class="guide-lead">The automatic checks (CI) of CuffScript's repositories: the latest run of each one, read live from GitHub.</p>
+                <noscript>
+                    <p>This page reads the checks from GitHub with JavaScript. Without it, see them on GitHub:
+                        <a href="https://github.com/cuffscript/cuffscript/actions">engine</a>,
+                        <a href="https://github.com/cuffscript/cuffscript-vscode/actions">VS Code extension</a>,
+                        <a href="https://github.com/cuffscript/site/actions">site</a>.</p>
+                </noscript>
+                <p id="status-summary" class="status-summary status-queued" role="status"></p>
+                <div id="status-repos"></div>
+                <p class="status-note"><span id="status-updated"></span> While this page is open it refreshes by itself: about every minute while a check runs, otherwise every five minutes, and less often when GitHub's hourly request limit is near.</p>
+            </article>
+        </main>
+    </div>
+
+    <script type="module" src="/src/statusPage.ts"></script>
+</body>
+
+</html>

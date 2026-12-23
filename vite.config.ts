@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import cuffContent from "./scripts/vite-plugin-content.mjs";
 
@@ -10,8 +11,13 @@ const CROSS_ORIGIN_ISOLATION_HEADERS = {
     "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
+// The IDE shows the version of the engine it runs, which is the installed package's, not the one the docs were
+// synced from. The package does not export its package.json, so it is read as a file.
+const enginePackage = JSON.parse(readFileSync(htmlEntry("node_modules/cuffscript-wasm/package.json"), "utf8")) as { version: string };
+
 export default defineConfig({
     root,
+    define: { __ENGINE_VERSION__: JSON.stringify(enginePackage.version) },
     // Pages, not a single-page app: an address that matches nothing is a 404 (404.html in preview and on
     // Cloudflare Pages) instead of the home page.
     appType: "mpa",
@@ -47,6 +53,7 @@ export default defineConfig({
                 examples: htmlEntry("examples/index.html"),
                 brand: htmlEntry("brand/index.html"),
                 thanks: htmlEntry("thanks/index.html"),
+                status: htmlEntry("status/index.html"),
                 // Cloudflare Pages serves 404.html, with the status 404, for an address that matches no page.
                 notFound: htmlEntry("404.html"),
             },

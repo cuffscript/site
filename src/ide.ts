@@ -14,6 +14,7 @@ import { EXAMPLES } from "./examples";
 import type { RunMode } from "./engine/types";
 import { undo, redo, selectAll, toggleComment, undoDepth, redoDepth } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
+import { releaseId } from "../scripts/lib/site-links.mjs";
 import { attachContextMenu, showContextMenu, type MenuItem } from "./ui/contextMenu";
 
 function el<T extends HTMLElement>(id: string): T {
@@ -54,6 +55,11 @@ for (const example of EXAMPLES) {
     option.textContent = example.label;
     exampleSelect.appendChild(option);
 }
+
+// The version of the engine that runs here: the installed cuffscript-wasm package's (see vite.config.ts).
+const engineVersion = el<HTMLAnchorElement>("engine-version");
+engineVersion.textContent = `Engine ${__ENGINE_VERSION__}`;
+engineVersion.href = `/changelog/#${releaseId(__ENGINE_VERSION__)}`;
 
 const project: ProjectState = loadProject();
 const consoleView = new ConsoleView(consoleEl);

@@ -18,6 +18,7 @@ const shells = {
     examples: "examples/index.html",
     brand: "brand/index.html",
     thanks: "thanks/index.html",
+    status: "status/index.html",
     "404": "404.html",
     reference: "reference/index.html",
 };

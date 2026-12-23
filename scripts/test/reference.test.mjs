@@ -453,6 +453,7 @@ const SHELLS = {
     "/examples/": "examples/index.html",
     "/brand/": "brand/index.html",
     "/thanks/": "thanks/index.html",
+    "/status/": "status/index.html",
     "/404.html": "404.html",
 };
 

@@ -41,6 +41,12 @@ Eight entry points, each its own folder so they build to clean URLs:
 - `/thanks/` — `thanks/index.html` / `src/thanksPage.ts` — the engine repository's `THANKS.md`, read from
   GitHub as the page opens and rendered by `scripts/lib/thanks-render.mjs` (strict mode, as the changelog), one
   card per `## ` heading. A new name shows up without rebuilding the site.
+- `/status/` — `status/index.html` / `src/statusPage.ts` — the newest CI run of each workflow in the repositories
+  of `statusRepos` (`src/siteConfig.json`), from GitHub's API; `scripts/lib/status-render.mjs` decides what counts
+  and how often to ask. The API allows 60 requests an hour per address without signing in, so each repository is
+  one request, repeated every minute while a check runs and every five otherwise, spread out when few are left.
+  A new workflow appears by itself. `ignore` names workflows that check nothing (such as the one that restarts
+  jobs), and a repository without `branch`, whose workflows run on release tags, is asked for all its runs.
 - `404.html` — `src/notFound.ts` — what Cloudflare Pages answers, with the status 404, for an address that
   matches no page (with a root `404.html` it no longer falls back to the home page). It names the address and
   offers a search of the reference (`/reference/?q=...` starts that search). `appType: "mpa"` in

@@ -42,6 +42,8 @@ end
 - **Download** ([`/download/`](https://cuffscript.pages.dev/download/)): the Windows installer, which sets up `cuffc`, the
   `cuffsh` shell, the `cufffmt` formatter, a desktop IDE and the examples; the VS Code extension; and how to build from
   source on other systems.
+- **Status** ([`/status/`](https://cuffscript.pages.dev/status/)): the latest CI run of every workflow of the
+  engine, the VS Code extension and this site, read live from GitHub.
 - **Logo and Thanks** ([`/brand/`](https://cuffscript.pages.dev/brand/), [`/thanks/`](https://cuffscript.pages.dev/thanks/)):
   the logo and symbol to download, and the people who have helped CuffScript, both read from the main repository.
 - **Runs in place:** a program on any page has a **Run** button that runs it with the real engine right there, and an

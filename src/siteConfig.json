@@ -2,6 +2,16 @@
     "repo": "cuffscript/cuffscript",
     "branch": "main",
     "vscodeRepo": "cuffscript/cuffscript-vscode",
+    "statusRepos": [
+        {
+            "title": "Engine",
+            "repo": "cuffscript/cuffscript",
+            "branch": "main",
+            "ignore": [".github/workflows/retry-unassigned.yaml"]
+        },
+        { "title": "VS Code extension", "repo": "cuffscript/cuffscript-vscode" },
+        { "title": "Site", "repo": "cuffscript/site", "branch": "main" }
+    ],
     "newsCount": 3,
     "viewBytecode": true
 }

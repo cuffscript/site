@@ -31,6 +31,21 @@
     text-overflow: ellipsis;
 }
 
+.engine-version {
+    margin-left: auto;
+    align-self: center;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.engine-version:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
 /* ---- workspace ---- */
 
 .workspace {
