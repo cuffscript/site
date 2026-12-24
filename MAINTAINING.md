@@ -75,6 +75,8 @@ placeholders.
 
 That shared page script, `src/site.ts`, runs on every page before the page's own: the colour scheme, the header's menus and toggle, and smooth scrolling (Lenis, set up in `src/ui/smoothScroll.ts`). A new page gets all of it without a line of its own; a page that should not scroll smoothly goes in `NO_SMOOTH_SCROLL` there (the IDE is the only one). A device without a mouse or touchpad does not load Lenis, which only smooths the wheel.
 
+The build also gives every page a link that skips the header, its canonical address (from `og:url`) and the colour of a phone's address bar, and writes `sitemap.xml` and `robots.txt` (`scripts/lib/sitemap.mjs`), so a new page is in them by itself. `src/site.ts` adds a Copy button to every program and command, and a button back to the top of a long page. `npm test` fails when a text colour in `src/styles/base.css` has a contrast under 4.5:1.
+
 No page may be wider than the screen, or a phone lets it slide sideways. In `src/styles/base.css`, `body` breaks a word that is longer than its line, `.app-shell > main` is as wide as the screen, and grid columns that hold text are `minmax(0, 1fr)`, not `1fr`. A table or a program that needs more room scrolls in a box of its own: `.table-scroll` or `.table-fit` around a table (`npm test` checks that every table has one), and `overflow-x: auto` on a `pre`.
 
 ### Programs that run in the page

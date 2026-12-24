@@ -181,7 +181,10 @@ const paneBodies: Record<string, HTMLElement> = {
 paneTabs.forEach((tab) => {
     tab.addEventListener("click", () => {
         const target = tab.dataset.pane ?? "output";
-        paneTabs.forEach((t) => t.classList.toggle("active", t === tab));
+        paneTabs.forEach((t) => {
+            t.classList.toggle("active", t === tab);
+            t.setAttribute("aria-pressed", String(t === tab));
+        });
         Object.entries(paneBodies).forEach(([key, body]) => body.classList.toggle("active", key === target));
     });
 });

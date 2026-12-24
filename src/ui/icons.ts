@@ -8,6 +8,8 @@ export const icons = {
     '<path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 5.5 5.5l-1.5 1.5"/><path d="M13 18l-1 1A4 4 0 0 1 6.5 13.5L8 12"/>',
   ),
   download: svg('<path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/>'),
+  copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
+  check: svg('<path d="M5 12l5 5 9-10"/>'),
   plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
   close: svg('<path d="M6 6l12 12"/><path d="M18 6L6 18"/>'),
   format: svg('<path d="M4 6h16"/><path d="M8 10h12"/><path d="M8 14h12"/><path d="M4 18h16"/>'),

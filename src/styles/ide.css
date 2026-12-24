@@ -126,6 +126,26 @@
     white-space: nowrap;
 }
 
+.tab button,
+.tab-add,
+.pane-tab {
+    margin: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+}
+
+.tab button {
+    padding: 0;
+    font-size: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.tab .tab-close {
+    color: var(--text-faint);
+}
+
 .tab.active {
     background: var(--bg);
     border-color: var(--border);
@@ -148,7 +168,7 @@
     display: block;
 }
 
-.tab-close:hover {
+.tab .tab-close:hover {
     background: var(--bg-inset);
     color: var(--danger);
 }

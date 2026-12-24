@@ -5,6 +5,7 @@ import "./styles/base.css";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { initTocSpy } from "./ui/tocSpy";
 import { initCollapsibleToc } from "./ui/collapsibleToc";
+import { initCopyCode } from "./ui/copyCode";
 import { decodeAddress } from "./ui/decode";
 import { CHANGELOG_BLOB_URL, loadChangelog } from "./changelogSource";
 import { renderChangelog } from "../scripts/lib/changelog-render.mjs";
@@ -57,6 +58,7 @@ async function show(): Promise<void> {
     article.removeAttribute("aria-busy");
 
     scheduleHighlightCuffBlocks();
+    initCopyCode(article);
     initTocSpy(
         Array.from(toc.querySelectorAll<HTMLAnchorElement>("a")),
         Array.from(article.querySelectorAll<HTMLElement>(".cl-release")),

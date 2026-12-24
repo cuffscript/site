@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { applyContent, buildGuide, guideSlugs, loadContext } from "./lib/content.mjs";
 import { buildGuideSearch, guideSlugFromPath } from "./lib/guide-pages.mjs";
+import { pageUrls, robotsTxt, sitemapXml } from "./lib/sitemap.mjs";
 import { referenceSlugFromPath, referenceSlugs } from "./lib/reference-pages.mjs";
 
 // Anything that can change the generated pages. Editing any of these while
@@ -30,6 +31,7 @@ const toPosix = (p) => p.replace(/\\/g, "/");
 
 export default function cuffContent() {
     let root = process.cwd();
+    let pageFiles = [];
     // The absolute path of each virtual index.html -> the family it belongs to.
     const virtualPages = new Map();
     const shell = (family) => fs.readFileSync(path.join(root, family.name, "index.html"), "utf8");
@@ -52,6 +54,13 @@ export default function cuffContent() {
 
         configResolved(config) {
             root = config.root;
+            pageFiles = Object.values(config.build.rolldownOptions?.input ?? {});
+        },
+
+        // Every page of the build, for search engines.
+        generateBundle() {
+            this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(pageUrls(pageFiles, root)) });
+            this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt() });
         },
 
         resolveId(id) {

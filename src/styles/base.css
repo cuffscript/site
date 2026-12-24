@@ -12,10 +12,11 @@
     --bg-inset: #eef0f0;
     --border: #e2e5e6;
     --text: #16191a;
-    --text-muted: #6b7378;
-    --text-faint: #9aa1a5;
-    --accent: #008f6b;
-    --accent-hover: #007358;
+    /* Text colours keep a contrast of 4.5:1 or more on every background here (scripts/test/site-header.test.mjs). */
+    --text-muted: #555d62;
+    --text-faint: #656d72;
+    --accent: #007b5c;
+    --accent-hover: #00614a;
     --accent-fg: #ffffff;
     --accent-soft: #e5f5f0;
     --danger: #c0392b;
@@ -34,9 +35,9 @@
 
     --code-keyword: #a6339a;
     --code-type: #0b6fb0;
-    --code-string: #1a7f4b;
-    --code-number: #b45a09;
-    --code-comment: #8b9297;
+    --code-string: #197a48;
+    --code-number: #a85408;
+    --code-comment: #656c71;
     --code-const: #b0430e;
     --code-op: #566067;
 }
@@ -50,7 +51,7 @@
     --border: #2b3135;
     --text: #e9ecec;
     --text-muted: #9aa3a8;
-    --text-faint: #6b7378;
+    --text-faint: #878f94;
     --accent: #22c39b;
     --accent-hover: #35d4ac;
     --accent-fg: #082019;
@@ -66,7 +67,7 @@
     --code-type: #6fb3e0;
     --code-string: #7fd9a8;
     --code-number: #e0a35f;
-    --code-comment: #767f84;
+    --code-comment: #878f94;
     --code-const: #e8926a;
     --code-op: #b7c0c5;
 }
@@ -171,6 +172,62 @@ pre {
 .app-shell>main {
     width: 100%;
     min-width: 0;
+}
+
+main:focus {
+    outline: none;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The first stop of the Tab key, out of sight until it is reached. */
+.skip-link {
+    position: absolute;
+    top: -60px;
+    left: 12px;
+    z-index: 200;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: 8px;
+}
+
+.back-to-top {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 50;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    color: var(--text);
+    font: inherit;
+    font-size: 18px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+}
+
+.back-to-top[hidden] {
+    display: none;
+}
+
+.back-to-top:hover {
+    color: var(--accent);
+    border-color: var(--accent);
 }
 
 /* Cells of a grid or a flex row are at least as wide as their longest word, unless it may break anywhere. */
@@ -1638,6 +1695,7 @@ pre {
 }
 
 .runnable-run,
+.runnable-copy,
 .runnable-open {
     display: inline-flex;
     align-items: center;
@@ -1659,6 +1717,7 @@ pre {
 }
 
 .runnable-run:hover,
+.runnable-copy:hover,
 .runnable-open:hover {
     background: var(--bg);
     border-color: var(--border);
@@ -1668,6 +1727,45 @@ pre {
 .runnable-run svg {
     width: 11px;
     height: 11px;
+}
+
+.runnable-copy svg,
+.code-copy svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+}
+
+/* A block that does not run (src/ui/copyCode.ts): the button shows when the block is pointed at. */
+.code-box {
+    position: relative;
+}
+
+.code-copy {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-inset);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.code-copy:hover {
+    color: var(--accent);
+}
+
+@media (hover: hover) {
+    .code-copy {
+        opacity: 0;
+    }
+
+    .code-box:hover .code-copy,
+    .code-copy:focus-visible {
+        opacity: 1;
+    }
 }
 
 .runnable-result {
@@ -2664,5 +2762,36 @@ a.code-link:hover code {
 @media (max-width: 640px) {
     .nf-search-row {
         flex-direction: column;
+    }
+}
+
+/* ---- on paper: the text alone ---- */
+
+@media print {
+    .site-header,
+    .site-footer,
+    .skip-link,
+    .back-to-top,
+    .guide-toc,
+    .home-toc,
+    .runnable-bar,
+    .code-copy,
+    .ref-search,
+    .ref-pager {
+        display: none !important;
+    }
+
+    .guide-shell,
+    .home-shell {
+        display: block;
+        padding: 0;
+    }
+
+    pre {
+        white-space: pre-wrap !important;
+    }
+
+    .runnable > pre {
+        padding-top: 14px;
     }
 }

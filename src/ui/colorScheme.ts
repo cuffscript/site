@@ -12,8 +12,14 @@ function readStoredTheme(): Theme | null {
   return raw === "light" || raw === "dark" ? raw : null;
 }
 
+// The colour of a phone's address bar: the page's --bg (styles/base.css).
+const BAR_COLOR: Record<Theme, string> = { light: "#ffffff", dark: "#14171a" };
+
 function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute("data-theme", theme);
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    meta.content = BAR_COLOR[theme];
+  });
 }
 
 export function initColorScheme(): Theme {

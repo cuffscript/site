@@ -28,6 +28,7 @@
     <div class="app-shell app-shell--fixed">
         <div id="site-header-root"></div>
 
+        <h1 class="visually-hidden">CuffScript Web IDE</h1>
         <div class="toolbar">
             <select id="example-select" class="select" title="Load an example">
                 <option value="">Load an example…</option>
@@ -44,7 +45,7 @@
             <button id="download-btn" class="btn" type="button" title="Download current file"></button>
         </div>
 
-        <div id="workspace" class="workspace">
+        <main id="workspace" class="workspace" tabindex="-1">
             <div id="editor-pane" class="editor-pane">
                 <div id="tab-bar" class="tab-bar"></div>
                 <div id="editor-host" class="editor-host"></div>
@@ -55,8 +56,8 @@
 
             <div class="side-pane">
                 <div id="pane-tabs-bar" class="pane-tabs">
-                    <div class="pane-tab active" data-pane="output">Output</div>
-                    <div class="pane-tab" data-pane="stdin">Standard input (stdin)</div>
+                    <button type="button" class="pane-tab active" data-pane="output" aria-pressed="true">Output</button>
+                    <button type="button" class="pane-tab" data-pane="stdin" aria-pressed="false">Standard input (stdin)</button>
                     <a id="engine-version" class="engine-version" href="/changelog/" target="_blank" title="The CuffScript engine this IDE runs. Opens its changelog."></a>
                 </div>
                 <div id="pane-output" class="pane-body active">
@@ -75,7 +76,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     </div>
 
     <script type="module" src="/src/ide.ts"></script>

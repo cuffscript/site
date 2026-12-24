@@ -74,16 +74,29 @@ const THEME_SCRIPT = `<script>try{var t=localStorage.getItem(${JSON.stringify(TH
 // The script every page shares; module scripts run in order, so it runs before the page's own.
 const SITE_SCRIPT = '<script type="module" src="/src/site.ts"></script>';
 
+// The system's choice until colorScheme.ts puts in the colour of the theme that is on.
+const THEME_COLOR =
+    '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />\n    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14171a" />';
+
 const HEADER_ROOT = '<div id="site-header-root"></div>';
 
-/** Adds the early theme script and the shared page script to <head>, and fills the empty header root. Leaves other HTML untouched. */
+/**
+ * Adds the early theme script and the shared page script to <head>, and fills the empty header root,
+ * after a link that skips it. A page with an address of its own (og:url) names it as the canonical one. Leaves other
+ * HTML untouched.
+ */
 export function applySiteChrome(html, pagePath = "/") {
     let out = html;
     if (out.includes(HEADER_ROOT)) {
-        out = out.replace(HEADER_ROOT, () => `<div id="site-header-root">${renderSiteHeader(navKeyFromPath(pagePath))}</div>`);
+        // The skip link needs a <main> it can go to.
+        out = out.replace(/<main(?![^>]*\sid=)/, '<main id="main" tabindex="-1"');
+        const main = /<main[^>]*\sid="([^"]+)"/.exec(out)?.[1];
+        const skip = main ? `<a class="skip-link" href="#${main}">Skip to the content</a>` : "";
+        out = out.replace(HEADER_ROOT, () => `${skip}<div id="site-header-root">${renderSiteHeader(navKeyFromPath(pagePath))}</div>`);
     }
     if (!out.includes(THEME_SCRIPT) && /<meta charset="UTF-8"\s*\/?>/i.test(out)) {
-        out = out.replace(/<meta charset="UTF-8"\s*\/?>/i, (meta) => `${meta}\n    ${THEME_SCRIPT}\n    ${SITE_SCRIPT}`);
+        out = out.replace(/<meta charset="UTF-8"\s*\/?>/i, (meta) => `${meta}\n    ${THEME_SCRIPT}\n    ${SITE_SCRIPT}\n    ${THEME_COLOR}`);
+        out = out.replace(/([ \t]*)<meta property="og:url" content="([^"]+)" \/>/, (tag, indent, url) => `${tag}\n${indent}<link rel="canonical" href="${url}" />`);
     }
     return out;
 }
