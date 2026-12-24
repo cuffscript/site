@@ -160,7 +160,7 @@ Functions on text. A text is a sequence of characters, so `length("héllo")` is 
 
 | Function | Result |
 |---|---|
-| `str_upper(s)`, `str_lower(s)` | The text in upper or lower case |
+| `str_upper(s)`, `str_lower(s)` | The text in upper or lower case, in every script that has the two. There is no locale, and the length never changes, so `ß` stays `ß` |
 | `str_trim(s)`, `str_trim_start(s)`, `str_trim_end(s)` | The text without surrounding white space (both sides, the start, the end) |
 | `str_starts_with(s, prefix)`, `str_ends_with(s, suffix)` | Whether the text begins or ends with the given text |
 | `str_repeat(s, n)` | The text repeated `n` times |

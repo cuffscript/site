@@ -179,17 +179,19 @@ starting.
 | `[float]` | A decimal with digits on both sides of the point (`3.14`, but not `10`, `.5` or `1e5`) |
 | `[hex]` | One hexadecimal character |
 | `[email]` | An email address |
-| `[phone]` | A South Korean phone number |
+| `[phone]` | A telephone number of any country, such as `+82 10-1234-5678`, `(212) 555-0100` or `020 7946 0958`. Only the way it is written is checked, not whether the number exists |
 | `[url]` | A URL |
 
 ```cuff
 print("-42" matches p"[int]", "3.14" matches p"[float]", "10" matches p"[float]", "ff" matches p"[hex]2")
 print("ann@example.com" matches p"[email]")
+print(find_all("Seoul +82 2-123-4567, New York 212-555-0100", p"[phone]"))
 ```
 
 ```output
 true true false true
 true
+["+82 2-123-4567", "212-555-0100"]
 ```
 
 ## Escaping symbols {#pattern-escaping}
@@ -279,7 +281,7 @@ A `match` value is shown as `<match "text">`, where `text` is the whole text tha
 
 | Flag | Name | Effect |
 |---|---|---|
-| `i` | Ignore case | Matches English letters without telling upper and lower case apart (only `A`-`Z` and `a`-`z`) |
+| `i` | Ignore case | Matches letters without telling upper and lower case apart, in every script |
 | `m` | Multi-line | Makes `[start]` and `[end]` match at the start and end of every line, not only of the whole text |
 
 A flag belongs to the pattern, so it applies wherever the pattern is used. Each flag may appear once, and a letter that is not a flag is a syntax error. There is no flag for "every match": that is what `find_all` and `replace_all` do.
