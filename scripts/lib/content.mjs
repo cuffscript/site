@@ -158,7 +158,7 @@ function dlcReferenceHtml(ctx) {
         .join("");
     const always = ctx.meta.coreBuiltins.map(code).join(", ");
     return (
-        `<table class="ref-table"><thead><tr><th>Library</th><th>Functions</th></tr></thead><tbody>${rows}</tbody></table>\n` +
+        `<div class="table-fit"><table class="ref-table"><thead><tr><th>Library</th><th>Functions</th></tr></thead><tbody>${rows}</tbody></table></div>\n` +
         `<p>Always available (no <code>use</code> needed): ${always}.</p>`
     );
 }
@@ -169,7 +169,7 @@ function errorCodesHtml(ctx) {
         .join("");
     return (
         `<details><summary>Full list of error codes (${ctx.meta.errorCodes.length})</summary>` +
-        `<table class="ref-table"><thead><tr><th>Code</th><th>Category</th><th>Name</th></tr></thead><tbody>${rows}</tbody></table></details>`
+        `<div class="table-fit"><table class="ref-table"><thead><tr><th>Code</th><th>Category</th><th>Name</th></tr></thead><tbody>${rows}</tbody></table></div></details>`
     );
 }
 

@@ -39,7 +39,7 @@ function writeCache(markdown: string): void {
 export async function loadChangelog(): Promise<string> {
     const cached = readCache();
     if (cached) return cached;
-    const res = await fetch(CHANGELOG_RAW_URL);
+    const res = await fetch(CHANGELOG_RAW_URL, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
     const markdown = await res.text();
     writeCache(markdown);

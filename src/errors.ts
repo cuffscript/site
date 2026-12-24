@@ -1,6 +1,7 @@
 import "./styles/base.css";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { buildHaystack, entryMatches, normaliseQuery } from "./errorSearch";
+import { decodeAddress } from "./ui/decode";
 import { initRunnables } from "./ui/runnable";
 
 scheduleHighlightCuffBlocks();
@@ -72,7 +73,7 @@ for (const chip of chips) {
 
 /** Opens what hides the entry named by the address (#E4-006) and scrolls to it. */
 function showTarget(): void {
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = decodeAddress(location.hash.slice(1));
     const target = id ? document.getElementById(id) : null;
     if (!target || !target.classList.contains("err-entry")) return;
     search.value = "";

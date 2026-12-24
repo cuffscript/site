@@ -13,7 +13,7 @@ const cards = document.getElementById("thanks-cards") as HTMLElement;
 
 async function show(): Promise<void> {
     try {
-        const res = await fetch(RAW_URL);
+        const res = await fetch(RAW_URL, { signal: AbortSignal.timeout(20_000) });
         if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
         const rendered = renderThanks(await res.text(), { site: siteConfig });
         if (rendered.people === 0) throw new Error("no one is listed");

@@ -474,6 +474,28 @@ function changelogData() {
     };
 }
 
+test("site: a damaged address is shown as it is instead of stopping the page", async (t) => {
+    let decodeAddress;
+    try {
+        ({ decodeAddress } = await import("../../src/ui/decode.ts"));
+    } catch {
+        return t.skip("this Node cannot import TypeScript");
+    }
+    assert.equal(decodeAddress("a%20b"), "a b");
+    for (const bad of ["%", "/no%E0page"]) assert.equal(decodeAddress(bad), bad);
+});
+
+test("site: every table is in a box that scrolls, so a wide one cannot widen the page on a phone", () => {
+    for (const [url, html] of renderSite()) {
+        for (const m of html.matchAll(/<table\b/g)) {
+            assert.match(html.slice(Math.max(0, m.index - 40), m.index), /<div class="table-(?:scroll|fit)">$/, `${url}: ${html.slice(m.index, m.index + 160)}`);
+        }
+    }
+    const css = fs.readFileSync(path.join(root, "src/styles/base.css"), "utf8");
+    assert.match(css, /\nbody \{[^}]*overflow-wrap: break-word;/, "a long word has to break");
+    assert.doesNotMatch(css, /grid-template-columns: 1fr;[^}]*\}\s*\.guide-toc/, "a 1fr column grows with its content; minmax(0, 1fr) does not");
+});
+
 function renderSite() {
     const pages = new Map();
     for (const [url, shell] of Object.entries(SHELLS)) pages.set(url, applyContent(fs.readFileSync(path.join(root, shell), "utf8"), ctx, `${url}index.html`));

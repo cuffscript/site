@@ -118,6 +118,12 @@ body {
     height: 100%;
 }
 
+/* Phones turned sideways would otherwise enlarge some of the text on their own. */
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 body {
     margin: 0;
     font-family: var(--font-ui);
@@ -125,6 +131,18 @@ body {
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.15s ease, color 0.15s ease;
+    /* A word that is longer than its line (a path, a call in inline code) breaks instead of widening the page.
+       Tables keep their columns and scroll in their own box (.table-scroll, .table-fit). */
+    overflow-wrap: break-word;
+}
+
+/* iOS zooms in on a field with smaller text when it is tapped, and the page then slides sideways. */
+@supports (-webkit-touch-callout: none) {
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
 }
 
 a {
@@ -149,11 +167,30 @@ pre {
     min-height: 100vh;
 }
 
+/* The page is as wide as the screen, never as wide as its widest content. */
+.app-shell>main {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Cells of a grid or a flex row are at least as wide as their longest word, unless it may break anywhere. */
+.err-name,
+.dl-hero,
+.status-check,
+.thanks-card,
+.ref-pager a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 /* Only the IDE needs a hard-capped viewport height, so its editor/console
    panes scroll internally instead of the whole page. Home and guide pages
    use the plain .app-shell above and grow naturally with their content. */
 .app-shell--fixed {
     height: 100vh;
+    /* Without the part a phone's address bar covers. */
+    height: 100dvh;
+    min-height: 0;
 }
 
 /* The build writes the real <header> in here (see scripts/lib/site-header.mjs); `contents`
@@ -348,6 +385,13 @@ pre {
     }
 }
 
+@media (max-width: 340px) {
+    .site-header {
+        gap: 8px;
+        padding: 0 12px;
+    }
+}
+
 .header-spacer {
     flex: 1;
 }
@@ -411,6 +455,13 @@ pre {
 }
 
 /* `display: inline-flex` above would otherwise win over the hidden attribute (the IDE's Stop button). */
+/* A long label wraps on a phone. The IDE's toolbar has its own rules. */
+@media (max-width: 480px) {
+    a.btn {
+        white-space: normal;
+    }
+}
+
 .btn[hidden] {
     display: none;
 }
@@ -674,7 +725,7 @@ pre {
 
 @media (max-width: 860px) {
     .guide-shell {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .guide-toc {
@@ -972,7 +1023,7 @@ pre {
 /* "Highlights": a grid of small tiles, each with a few sentences and a short program. */
 .home-features {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 14px;
     margin-top: 18px;
 }
@@ -1139,7 +1190,7 @@ pre {
 
 @media (max-width: 860px) {
     .home-shell {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .home-toc {
@@ -1756,7 +1807,7 @@ a.code-link:hover code {
 
 .ref-pager {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 12px;
     margin: 40px 0 16px;
 }

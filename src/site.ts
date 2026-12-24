@@ -9,7 +9,10 @@ const NO_SMOOTH_SCROLL = ["ide"];
 initColorScheme();
 renderHeader();
 
-// Loaded apart, so a page without it does not download it.
-if (!NO_SMOOTH_SCROLL.includes(window.location.pathname.split("/")[1] ?? "")) {
+// It smooths the wheel, so a phone (no mouse, no touchpad) goes without: nothing to download, and nothing
+// that runs on every frame. Loaded apart for the same reason.
+const hasWheel = window.matchMedia("(any-pointer: fine)").matches;
+
+if (hasWheel && !NO_SMOOTH_SCROLL.includes(window.location.pathname.split("/")[1] ?? "")) {
     import("./ui/smoothScroll").then((m) => m.initSmoothScroll(), () => undefined);
 }

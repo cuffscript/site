@@ -4,6 +4,7 @@ import "./styles/base.css";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { initRunnables } from "./ui/runnable";
 import { initTocSpy, revealInSidebar } from "./ui/tocSpy";
+import { decodeAddress } from "./ui/decode";
 import { initCollapsibleToc } from "./ui/collapsibleToc";
 import { searchReference, type SearchItem } from "./referenceSearch";
 
@@ -17,7 +18,7 @@ if (current) revealInSidebar(current);
 
 const sectionLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".ref-toc-sub a"));
 const sectionTargets = sectionLinks
-    .map((link) => document.getElementById(decodeURIComponent(link.getAttribute("href")?.slice(1) ?? "")))
+    .map((link) => document.getElementById(decodeAddress(link.getAttribute("href")?.slice(1) ?? "")))
     .filter((el): el is HTMLElement => el !== null);
 initTocSpy(sectionLinks, sectionTargets);
 
@@ -73,7 +74,7 @@ if (input && list && empty && dataEl) {
         }
     });
     window.addEventListener("keydown", (event) => {
-        if (event.key === "/" && document.activeElement !== input && !(event.target instanceof HTMLInputElement)) {
+        if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey && document.activeElement !== input && !(event.target instanceof HTMLInputElement)) {
             event.preventDefault();
             input.focus();
         }

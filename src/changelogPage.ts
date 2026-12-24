@@ -5,6 +5,7 @@ import "./styles/base.css";
 import { scheduleHighlightCuffBlocks } from "./editor/staticHighlight";
 import { initTocSpy } from "./ui/tocSpy";
 import { initCollapsibleToc } from "./ui/collapsibleToc";
+import { decodeAddress } from "./ui/decode";
 import { CHANGELOG_BLOB_URL, loadChangelog } from "./changelogSource";
 import { renderChangelog } from "../scripts/lib/changelog-render.mjs";
 import siteConfig from "./siteConfig.json";
@@ -14,6 +15,24 @@ import engineMeta from "./generated/engine-meta.json";
 const toc = document.getElementById("guide-toc") as HTMLElement;
 const article = document.getElementById("cl-article") as HTMLElement;
 const state = document.getElementById("cl-state") as HTMLElement;
+
+// The page is very long, and laying it all out at once blocks the browser. So the newest releases come first
+// and the rest follow, a few in each frame. They are added below what is there, so nothing on the screen moves.
+const FIRST = 4;
+const STEP = 4;
+const FRAME_MS = 20;
+
+async function addArticle(html: string, atOnce: boolean): Promise<void> {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const parts = Array.from(template.content.children);
+    if (atOnce) article.replaceChildren(...parts);
+    else article.replaceChildren(...parts.splice(0, FIRST + 2)); // the title and the lead, then releases
+    while (!atOnce && parts.length > 0) {
+        await new Promise((resolve) => setTimeout(resolve, FRAME_MS));
+        article.append(...parts.splice(0, STEP));
+    }
+}
 
 async function show(): Promise<void> {
     let rendered;
@@ -32,17 +51,18 @@ async function show(): Promise<void> {
         return;
     }
     toc.innerHTML = rendered.navHtml;
-    article.innerHTML = rendered.articleHtml;
+    initCollapsibleToc(toc, "Releases");
+    // An address with an #anchor needs the whole page to know where that is.
+    await addArticle(rendered.articleHtml, location.hash.length > 1);
     article.removeAttribute("aria-busy");
 
     scheduleHighlightCuffBlocks();
-    initCollapsibleToc(toc, "Releases");
     initTocSpy(
         Array.from(toc.querySelectorAll<HTMLAnchorElement>("a")),
         Array.from(article.querySelectorAll<HTMLElement>(".cl-release")),
     );
     // The page had no releases when the browser looked for the #anchor of the address: go there now.
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = decodeAddress(location.hash.slice(1));
     if (id) document.getElementById(id)?.scrollIntoView();
 }
 
