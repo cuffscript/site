@@ -11,7 +11,9 @@ These functions are always available. No `use` is needed.
 | <a id="to_str"></a>`to_str(x)` | The display form of any value: the text `print` would write. |
 | <a id="to_boolean"></a>`to_boolean(x)` | The truthiness of any value: `false`, `0`, `empty` and an empty string, list or map are false; everything else is true. |
 | <a id="copy"></a>`copy(x)` | A new list, map or object with the same elements or fields. The copy is shallow: a list or object inside it is shared with the original. Any other value is `E4-005`. |
-| <a id="length"></a><a id="contains"></a><a id="index_of"></a>`length(x)`, `contains(x, v)`, `index_of(x, v)` | The size of a string, list or map; whether it holds `v`; where `v` first is. See [below](#length-contains-and-index_of). |
+| <a id="length"></a>`length(x)` | The size of a string, list or map. See [below](#length-contains-and-index_of). |
+| <a id="contains"></a>`contains(x, v)` | Whether a string, list or map holds `v`. See [below](#length-contains-and-index_of). |
+| <a id="index_of"></a>`index_of(x, v)` | The position of the first `v` in a string or list, or `empty`. See [below](#length-contains-and-index_of). |
 | <a id="print_error"></a>`print_error(a, b, ...)` | The same as `print`, but to standard error: for what is not the program's output, such as progress or a warning. See [below](#arguments-exit-and-assert). |
 | <a id="args"></a>`args()` | The arguments the program was given, as a `list` of `str`: `cuffc script.cuff a b` gives `["a", "b"]`. See [below](#arguments-exit-and-assert). |
 | <a id="exit"></a>`exit()`, `exit(status)` | Ends the program at once, with `status` (a whole number from 0 to 255; 0 when it is left out). See [below](#arguments-exit-and-assert). |

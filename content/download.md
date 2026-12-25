@@ -9,7 +9,7 @@ title: Download
 | `cuffc` | The command-line tool that runs a `.cuff` file: `cuffc program.cuff` |
 | `cuffsh` | An interactive shell, for trying a line at a time |
 | `cufffmt` | The formatter, which lays a program out in the house style: `cufffmt -i program.cuff` (see [its reference](/reference/cufffmt/)) |
-| CuffScript IDE | A desktop editor that runs your programs with `cuffc` and formats them with `cufffmt` (**Edit › Format Document**). Double-clicking a `.cuff` file opens it there |
+| CuffScript IDE | A desktop editor that runs your programs with `cuffc` and formats them with `cufffmt` (**Edit › Format Document**). It shows the parameters of a call while you type it. Double-clicking a `.cuff` file opens it there |
 | Examples | The numbered example programs, in a folder of their own |
 
 By default it installs for your user account only, into `%LOCALAPPDATA%\Programs\CuffScript`, without administrator rights. The first page offers an install for every user of the computer, into `Program Files`, instead. To update, close CuffScript and run the installer of the newer version: before it copies anything it removes the version already installed, for your account or for every user (which asks for administrator rights), so no file of the old one stays behind. If a CuffScript program is still running it asks you to close it first, and if the installed version is newer than the setup it asks before it replaces it.

@@ -19,7 +19,8 @@ The arithmetic operators `%` and `**` do the same work as `math_mod` and `math_p
 | <a id="math_abs"></a>`math_abs(x)` | The absolute value. |
 | <a id="math_pow"></a>`math_pow(base, exponent)` | `base` to the power `exponent`, the same as `base ** exponent`. `0` to a negative power is `E4-006`; a negative base with a fractional exponent, or a result too large to represent, is `E4-025`. |
 | <a id="math_round"></a>`math_round(x [, digits])` | Rounds to `digits` decimal places. `digits` is a whole number from 0 to 15 (anything else is `E4-025`) and defaults to 0. Halves round away from zero: `2.5` gives `3` and `-2.5` gives `-3`. |
-| <a id="math_floor"></a><a id="math_ceil"></a>`math_floor(x)`, `math_ceil(x)` | Round down, round up. |
+| <a id="math_floor"></a>`math_floor(x)` | Rounds down. |
+| <a id="math_ceil"></a>`math_ceil(x)` | Rounds up. |
 | <a id="math_trunc"></a>`math_trunc(x)` | Rounds toward zero. |
 | <a id="math_sign"></a>`math_sign(x)` | `-1`, `0` or `1`. |
 | <a id="math_min"></a><a id="math_max"></a>`math_min(a, ...)`, `math_max(a, ...)` | The smallest or largest of one or more numbers, or of the numbers in a single list. Called with no argument it is `E4-010`; an empty list is `E4-025`; an element that is not a number is `E4-005`. |
