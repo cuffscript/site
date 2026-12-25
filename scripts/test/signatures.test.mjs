@@ -12,18 +12,25 @@ const meta = JSON.parse(fs.readFileSync(path.join(root, "src/generated/engine-me
 const functions = buildSignatures(loadReference(root));
 const language = { keywords: new Set(meta.keywords), types: new Set(meta.types), literals: new Set(meta.literals), functions };
 
+/** `code` without the "|" that marks the cursor, and where that was. */
+function atCursor(code) {
+    const pos = code.indexOf("|");
+    assert.notEqual(pos, -1, "the code marks the cursor with |");
+    return { pos, text: code.slice(0, pos) + code.slice(pos + 1) };
+}
+
 /** The hint at the "|" in `code`: its lines with the current parameter in «», or null. */
 function hint(code, ...others) {
-    const pos = code.indexOf("|");
-    const project = [code.replace("|", ""), ...others].map(readDefinitions);
+    const { pos, text: open } = atCursor(code);
+    const project = [open, ...others].map(readDefinitions);
     const call = callAt(project[0].tokens, pos, language.keywords);
     const found = call && hintFor(call, project, language);
     return found && found.lines.map(({ text, active }) => (active ? `${text.slice(0, active[0])}«${text.slice(...active)}»${text.slice(active[1])}` : text)).join("\n");
 }
 const names = (code) => {
-    const pos = code.indexOf("|");
-    const from = pos - /\w*$/.exec(code.slice(0, pos))[0].length;
-    return suggestionsAt([readDefinitions(code.replace("|", ""))], language, from, pos).map((s) => s.name);
+    const { pos, text } = atCursor(code);
+    const from = pos - /\w*$/.exec(text.slice(0, pos))[0].length;
+    return suggestionsAt([readDefinitions(text)], language, from, pos).map((s) => s.name);
 };
 
 test("every function of the engine has a signature and a description", () => {
@@ -181,4 +188,11 @@ test("every example program is read without losing text", () => {
         }
         assert.match(text.slice(at), /^\s*$/, f);
     }
+});
+
+test("a very long run of spaces in a parameter list does not hold up the editor", () => {
+    const start = Date.now();
+    const { functions: found } = readDefinitions(`func f(number a,${" ".repeat(200_000)}number b) do:\nend`);
+    assert.ok(found.has("f"));
+    assert.ok(Date.now() - start < 2000, "reading takes time in proportion to the text");
 });

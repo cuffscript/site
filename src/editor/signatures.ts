@@ -198,7 +198,7 @@ export function readDefinitions(text: string): Definitions {
             }
             const close = tokens[end];
             if (!close) return;
-            const params = text.slice((tokens[i + 2] as Token).to, close.from).replace(/\s*\n\s*/g, " ").trim();
+            const params = text.slice((tokens[i + 2] as Token).to, close.from).split("\n").map((line) => line.trim()).filter(Boolean).join(" ");
             (current?.methods ?? functions).set(name.text, params);
         } else if (isWord(t, "DLC") && tokens[i + 1]?.text === ":" && isWord(tokens[i + 2])) {
             libraries.add((tokens[i + 2] as Token).text);

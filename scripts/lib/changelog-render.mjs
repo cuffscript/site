@@ -10,7 +10,7 @@ export const CHANGELOG_PATH = "docs/CHANGELOG.md";
 const ERRORS_PATH = "docs/reference/errors.md";
 
 /** What a version heading of the changelog looks like: "## v6.6.0 - 2026-12-04". */
-const RELEASE_RE = /^##\s+v?(\d+\.\d+\.\d+(?:[-+][\w.]+)?)(?:\s+[-–—]\s+(.+?))?\s*$/;
+const RELEASE_RE = /^##\s+v?(\d+\.\d+\.\d+(?:[-+][\w.]+)?)(?:\s+[-–—]\s+(.+))?$/;
 
 /**
  * Splits a changelog into its releases, newest first as written. Within a release the "## Description"
@@ -25,7 +25,7 @@ export function parseChangelog(text) {
     for (const line of lines) {
         const fm = /^ {0,3}(`{3,}|~{3,})/.exec(line);
         if (fm) fence = fence ? (line.trim() === fence ? null : fence) : fm[1];
-        const rm = fence ? null : RELEASE_RE.exec(line);
+        const rm = fence ? null : RELEASE_RE.exec(line.trimEnd());
         if (rm) {
             current = { version: rm[1], date: rm[2] ?? "", heading: line.replace(/^##\s+/, "").trim(), lines: [] };
             releases.push(current);
