@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Verifies that the site's content still works with a given CuffScript engine.
 //
-//   node scripts/check-engine.mjs [--cuffc path] [--engine dir] [--verbose] [--root site-dir]
+//   node scripts/check-engine.mjs [--cuffc path] [--engine dir] [--remote[=ref]] [--verbose] [--root site-dir]
+//
+// --remote checks against the engine on GitHub (its main branch, or the given branch or tag) instead of a
+// checkout on this computer: it is cloned into a temporary folder, built with `make`, and deleted afterwards.
 //
 // Checks (any failure => exit code 1):
 //   1. every ```cuff code block in content/**/*.md runs the way its fence says it should
@@ -31,7 +34,7 @@ import { extractEngineMeta, describeDiff } from "./lib/engine-meta.mjs";
 import { extractEngineDocs, describeDocsDiff } from "./lib/engine-docs.mjs";
 import { extractEngineReference, describeReferenceDiff, readGeneratedReference } from "./lib/engine-reference.mjs";
 import { findErrorTag, errorTagNumber } from "./lib/errorTag.mjs";
-import { engineCandidates as findEngineCandidates } from "./lib/engine-dir.mjs";
+import { buildEngine, cloneEngine, engineCandidates as findEngineCandidates } from "./lib/engine-dir.mjs";
 import { releaseUrls } from "./lib/content.mjs";
 
 const args = process.argv.slice(2);
@@ -44,11 +47,38 @@ const opt = (name) => {
     return i === -1 ? undefined : args[i + 1];
 };
 
-// Where the engine lives: --engine, $CUFFSCRIPT_ENGINE, or a sibling folder (same rule as sync-engine.mjs).
-const engineCandidates = findEngineCandidates(root, opt("--engine"));
+const remoteArg = args.find((a) => a === "--remote" || a.startsWith("--remote="));
+
+/** The engine on GitHub, cloned and built in a temporary folder that is deleted when this script ends. */
+function buildRemoteEngine() {
+    const stop = (msg) => {
+        console.error(`check-engine: ${msg}`);
+        process.exit(2);
+    };
+    if (opt("--engine") || opt("--cuffc")) stop("--remote brings its own engine: leave out --engine and --cuffc");
+    const { repo, branch } = JSON.parse(fs.readFileSync(path.join(root, "src/siteConfig.json"), "utf8"));
+    const ref = remoteArg.slice("--remote=".length) || branch;
+    console.log(`cloning ${repo}@${ref} ...`);
+    const dir = cloneEngine(`https://github.com/${repo}.git`, ref) ?? stop("git clone failed (no network, or no such branch or tag?)");
+    process.on("exit", () => {
+        try {
+            fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+        } catch (err) {
+            console.error(`check-engine: could not delete ${dir}: ${err.message}`);
+        }
+    });
+    process.on("SIGINT", () => process.exit(130));
+    console.log("building cuffc (make), which takes a while ...");
+    if (!buildEngine(dir)) stop("make failed. --remote needs `make` and a C++17 compiler");
+    return dir;
+}
+const remoteEngine = remoteArg ? buildRemoteEngine() : undefined;
+
+// Where the engine lives: --remote, --engine, $CUFFSCRIPT_ENGINE, or a sibling folder (same rule as sync-engine.mjs).
+const engineCandidates = remoteEngine ? [remoteEngine] : findEngineCandidates(root, opt("--engine"));
 
 function findCuffc() {
-    const candidates = [opt("--cuffc"), process.env.CUFFC, ...engineCandidates.flatMap((d) => [path.join(d, "cuffc"), path.join(d, "cuffc.exe")])].filter(Boolean);
+    const candidates = [...(remoteEngine ? [] : [opt("--cuffc"), process.env.CUFFC]), ...engineCandidates.flatMap((d) => [path.join(d, "cuffc"), path.join(d, "cuffc.exe")])].filter(Boolean);
     return candidates.map((c) => path.resolve(c)).find((c) => fs.existsSync(c));
 }
 
@@ -57,10 +87,15 @@ if (!cuffc) {
     console.error(
         "check-engine: no cuffc binary found. Build the engine (make) and point at it:\n" +
             "    node scripts/check-engine.mjs --cuffc ../cuffscript/cuffc\n" +
-            "  (or set CUFFC=/path/to/cuffc)",
+            "  (or set CUFFC=/path/to/cuffc)\n" +
+            "Without an engine on this computer, check against the one on GitHub:\n" +
+            "    node scripts/check-engine.mjs --remote",
     );
     process.exit(2);
 }
+
+// What to run when src/generated/ is behind this engine. The clone of --remote is gone by then.
+const syncCommand = (dir) => `node scripts/sync-engine.mjs ${remoteArg ? `${remoteArg.replace("--remote", "--clone")} --build` : dir}`;
 
 const failures = [];
 const counts = { run: 0, skipped: 0, outputs: 0, examples: 0, names: 0 };
@@ -197,19 +232,19 @@ if (engineDir && fs.existsSync(path.join(engineDir, "engine"))) {
         const fresh = extractEngineMeta(engineDir);
         const diff = describeDiff(meta, fresh);
         if (diff.length) {
-            fail("src/generated/engine-meta.json", `out of date relative to the engine at ${engineDir}:\n${diff.map((d) => `  ${d}`).join("\n")}\nrun: node scripts/sync-engine.mjs ${engineDir}`);
+            fail("src/generated/engine-meta.json", `out of date relative to the engine at ${engineDir}:\n${diff.map((d) => `  ${d}`).join("\n")}\nrun: ${syncCommand(engineDir)}`);
             metaStatus = "OUT OF DATE";
         } else metaStatus = `up to date (engine ${fresh.engineVersion})`;
 
         // The error page and the limits table come from the engine's documentation.
         const docsFile = path.join(root, "src/generated/engine-docs.json");
         if (!fs.existsSync(docsFile)) {
-            fail("src/generated/engine-docs.json", `missing; run: node scripts/sync-engine.mjs ${engineDir}`);
+            fail("src/generated/engine-docs.json", `missing; run: ${syncCommand(engineDir)}`);
         } else {
             const freshDocs = extractEngineDocs(engineDir, fresh.errorCodes, cuffc);
             const docsDiff = describeDocsDiff(JSON.parse(fs.readFileSync(docsFile, "utf8")), freshDocs);
             if (docsDiff.length) {
-                fail("src/generated/engine-docs.json", `out of date relative to the engine's docs at ${engineDir}:\n${docsDiff.slice(0, 20).map((d) => `  ${d}`).join("\n")}\nrun: node scripts/sync-engine.mjs ${engineDir}`);
+                fail("src/generated/engine-docs.json", `out of date relative to the engine's docs at ${engineDir}:\n${docsDiff.slice(0, 20).map((d) => `  ${d}`).join("\n")}\nrun: ${syncCommand(engineDir)}`);
                 metaStatus += ", engine-docs.json OUT OF DATE";
             }
         }
@@ -219,7 +254,7 @@ if (engineDir && fs.existsSync(path.join(engineDir, "engine"))) {
         const freshReference = extractEngineReference(engineDir, fresh, siteConfig, cuffc);
         const referenceDiff = describeReferenceDiff(readGeneratedReference(path.join(root, "src/generated/reference")), freshReference);
         if (referenceDiff.length) {
-            fail("src/generated/reference/", `out of date relative to the engine's docs at ${engineDir}:\n${referenceDiff.slice(0, 20).map((d) => `  ${d}`).join("\n")}\nrun: node scripts/sync-engine.mjs ${engineDir}`);
+            fail("src/generated/reference/", `out of date relative to the engine's docs at ${engineDir}:\n${referenceDiff.slice(0, 20).map((d) => `  ${d}`).join("\n")}\nrun: ${syncCommand(engineDir)}`);
             metaStatus += ", reference/ OUT OF DATE";
         } else {
             metaStatus += `, reference up to date (${freshReference.index.counts.examples} examples run)`;

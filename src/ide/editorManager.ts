@@ -10,7 +10,8 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { bracketMatching, indentOnInput } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/search";
-import type { Extension } from "@codemirror/state";
+import type { Extension, Text } from "@codemirror/state";
+import { writingHelp } from "../editor/assist";
 import { cuffLanguage } from "../editor/language";
 import { selectableLineNumbers } from "../editor/gutterSelect";
 import { cuffSyntaxHighlighting } from "../editor/highlightStyle";
@@ -53,11 +54,17 @@ export class EditorManager {
             doc: content,
             extensions: [
                 ...baseExtensions,
+                writingHelp(() => this.otherDocs(path)),
                 EditorView.updateListener.of((update) => {
                     if (update.docChanged) this.onChangeCallback?.(path, update.state.doc.toString());
                 }),
             ],
         });
+    }
+
+    /** The text of the project's files other than `path`. */
+    private otherDocs(path: string): Text[] {
+        return [...this.docs].filter(([name]) => name !== path && name.endsWith(".cuff")).map(([, state]) => state.doc);
     }
 
     loadProject(files: CuffFile[], activePath: string): void {

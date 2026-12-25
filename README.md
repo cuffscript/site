@@ -24,7 +24,7 @@ end
 
 ## Features
 
-- **Browser IDE** ([`/ide/`](https://cuffscript.pages.dev/ide/)): an editor with syntax highlighting, projects of several
+- **Browser IDE** ([`/ide/`](https://cuffscript.pages.dev/ide/)): an editor with syntax highlighting, parameter hints, projects of several
   files, live `input()` in the console, ready-made examples, and views of the tokens, syntax tree and bytecode. **Share link**
   turns a whole program into a URL.
 - **Language guide** ([`/guide/`](https://cuffscript.pages.dev/guide/)): the language from the first program to classes, errors,

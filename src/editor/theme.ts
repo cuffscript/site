@@ -48,6 +48,73 @@ export const cuffEditorTheme = EditorView.theme({
     },
     ".cm-tooltip": {
         backgroundColor: "var(--bg-elevated)",
+        color: "var(--text)",
         border: "1px solid var(--border)",
+        borderRadius: "var(--radius-sm)",
+        boxShadow: "var(--shadow)",
+    },
+    ".cm-signature": {
+        maxWidth: "min(36rem, calc(100vw - 16px))",
+        boxSizing: "border-box",
+        padding: "6px 10px",
+        overflowWrap: "anywhere",
+    },
+    ".cm-signature-call, .cm-signature-doc code": {
+        fontFamily: "var(--font-mono)",
+    },
+    ".cm-signature-call": {
+        fontSize: "13px",
+    },
+    ".cm-signature-call strong": {
+        color: "var(--accent)",
+        fontWeight: 700,
+    },
+    ".cm-signature-doc": {
+        marginTop: "3px",
+        color: "var(--text-muted)",
+        fontFamily: "var(--font-ui)",
+        fontSize: "12.5px",
+        lineHeight: 1.45,
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul": {
+        maxHeight: "min(18em, 45vh)",
+        maxWidth: "min(480px, calc(100vw - 16px))",
+        fontFamily: "var(--font-mono)",
+        fontSize: "13px",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+        padding: "3px 10px",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+        backgroundColor: "var(--accent-soft)",
+        color: "var(--text)",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > completion-section": {
+        padding: "6px 10px 3px",
+        borderBottom: "1px solid var(--border)",
+        color: "var(--text-muted)",
+        fontFamily: "var(--font-ui)",
+        fontSize: "11.5px",
+        fontWeight: 600,
+        opacity: 1,
+    },
+    ".cm-completionMatchedText": {
+        color: "var(--accent)",
+        fontWeight: 700,
+        textDecoration: "none",
+    },
+    ".cm-completionDetail": {
+        color: "var(--text-muted)",
+        fontStyle: "normal",
+        marginLeft: "0",
+    },
+    ".cm-tooltip.cm-completionInfo": {
+        padding: "5px 10px 7px",
+    },
+    // With no room beside the list the description would cover it. The parameter hint shows it after the choice.
+    ".cm-completionInfo.cm-completionInfo-left-narrow, .cm-completionInfo.cm-completionInfo-right-narrow": {
+        visibility: "hidden",
     },
 });

@@ -7,12 +7,14 @@
 // (/reference/dlc/math/, /guide/classes/ ...) are not files: the plugin adds them to the build as virtual
 // pages and serves them in `npm run dev`, so a page the engine adds, or a new chapter, needs nothing here.
 //
-// `virtual:guide-search` is the text of the guide as JSON, which src/guide.ts imports when a search starts.
+// `virtual:guide-search` is the text of the guide as JSON, which src/guide.ts imports when a search starts, and
+// `virtual:signatures` is how each function is called, for the IDE's parameter hints and list of functions.
 import fs from "node:fs";
 import path from "node:path";
 import { applyContent, buildGuide, guideSlugs, loadContext } from "./lib/content.mjs";
 import { buildGuideSearch, guideSlugFromPath } from "./lib/guide-pages.mjs";
 import { pageUrls, robotsTxt, sitemapXml } from "./lib/sitemap.mjs";
+import { buildSignatures } from "./lib/signatures.mjs";
 import { referenceSlugFromPath, referenceSlugs } from "./lib/reference-pages.mjs";
 
 // Anything that can change the generated pages. Editing any of these while
@@ -24,8 +26,11 @@ const FAMILIES = [
     { name: "guide", slugs: (root) => guideSlugs(root), slugOf: guideSlugFromPath },
 ];
 
-const SEARCH_ID = "virtual:guide-search";
-const RESOLVED_SEARCH_ID = `\0${SEARCH_ID}`;
+// Data made from the content, imported by the pages' scripts as JSON.
+const DATA_MODULES = {
+    "virtual:guide-search": (root) => buildGuideSearch(buildGuide(loadContext(root))),
+    "virtual:signatures": (root) => buildSignatures(loadContext(root).reference),
+};
 
 const toPosix = (p) => p.replace(/\\/g, "/");
 
@@ -64,14 +69,14 @@ export default function cuffContent() {
         },
 
         resolveId(id) {
-            if (id === SEARCH_ID) return RESOLVED_SEARCH_ID;
+            if (Object.hasOwn(DATA_MODULES, id)) return `\0${id}`;
             const normalized = toPosix(id);
             return virtualPages.has(normalized) ? normalized : null;
         },
 
         load(id) {
-            if (id === RESOLVED_SEARCH_ID) {
-                const json = JSON.stringify(buildGuideSearch(buildGuide(loadContext(root))));
+            if (id.startsWith("\0") && Object.hasOwn(DATA_MODULES, id.slice(1))) {
+                const json = JSON.stringify(DATA_MODULES[id.slice(1)](root));
                 return `export default JSON.parse(${JSON.stringify(json)});`;
             }
             const family = virtualPages.get(toPosix(id));
@@ -83,8 +88,10 @@ export default function cuffContent() {
             server.watcher.add(targets);
             const reload = (file) => {
                 if (!targets.some((t) => path.resolve(file).startsWith(t))) return;
-                const search = server.moduleGraph.getModuleById(RESOLVED_SEARCH_ID);
-                if (search) server.moduleGraph.invalidateModule(search);
+                for (const id of Object.keys(DATA_MODULES)) {
+                    const module = server.moduleGraph.getModuleById(`\0${id}`);
+                    if (module) server.moduleGraph.invalidateModule(module);
+                }
                 server.ws.send({ type: "full-reload" });
             };
             server.watcher.on("change", reload);

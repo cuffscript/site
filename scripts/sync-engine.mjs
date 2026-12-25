@@ -12,14 +12,12 @@
 //   --check      don't write; exit 1 if the committed file is out of date (for CI)
 
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
 import { extractEngineMeta, verifyAgainstBinary, describeDiff } from "./lib/engine-meta.mjs";
 import { extractEngineDocs, describeDocsDiff } from "./lib/engine-docs.mjs";
 import { extractEngineReference, describeReferenceDiff, readGeneratedReference, writeGeneratedReference } from "./lib/engine-reference.mjs";
-import { engineCandidates } from "./lib/engine-dir.mjs";
+import { buildEngine, cloneEngine, engineCandidates } from "./lib/engine-dir.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outFile = path.join(root, "src/generated/engine-meta.json");
@@ -44,13 +42,9 @@ function fail(msg) {
 
 function resolveEngineDir() {
     if (flag("--clone")) {
-        const ref = value("--clone");
-        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cuffscript-engine-"));
-        const cloneArgs = ["clone", "--depth", "1", ...(ref ? ["--branch", ref] : []), `https://github.com/${siteConfig.repo}.git`, tmp];
+        const ref = args.find((a) => a.startsWith("--clone="))?.slice("--clone=".length);
         console.log(`cloning ${siteConfig.repo}${ref ? `@${ref}` : ""} ...`);
-        const r = spawnSync("git", cloneArgs, { stdio: "inherit" });
-        if (r.status !== 0) fail("git clone failed");
-        return tmp;
+        return cloneEngine(`https://github.com/${siteConfig.repo}.git`, ref) ?? fail("git clone failed");
     }
     const candidates = engineCandidates(root, positional);
     const found = candidates.find((c) => fs.existsSync(path.join(c, "engine")));
@@ -69,8 +63,7 @@ const engineDir = path.resolve(resolveEngineDir());
 
 if (flag("--build")) {
     console.log("building cuffc (make) ...");
-    const r = spawnSync("make", [], { cwd: engineDir, stdio: "inherit" });
-    if (r.status !== 0) fail("make failed — pass --cuffc <path> instead, or omit --build to skip verification");
+    if (!buildEngine(engineDir)) fail("make failed — pass --cuffc <path> instead, or omit --build to skip verification");
 }
 
 let cuffc = value("--cuffc");

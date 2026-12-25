@@ -13,6 +13,7 @@ import type { RunMode } from "./engine/types";
 import { undo, redo, selectAll, toggleComment, undoDepth, redoDepth } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
 import { releaseId } from "../scripts/lib/site-links.mjs";
+import { openSuggestions, setLibraryFunctions } from "./editor/assist";
 import { attachContextMenu, showContextMenu, type MenuItem } from "./ui/contextMenu";
 
 function el<T extends HTMLElement>(id: string): T {
@@ -326,14 +327,17 @@ const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318" : "Ctrl";
 // not with the IDE. Until it is there, the menu has no Look up item.
 let FUNCTIONS: Record<string, { page: string; anchor: string | null }> = {};
 let LIBRARIES = new Set<string>();
-const loadReferenceIndex = () =>
-    import("./generated/reference/index.json").then(
+const loadReferenceIndex = () => {
+    // How each function is called, for the parameter hints and the list of functions.
+    void import("virtual:signatures").then(({ default: functions }) => setLibraryFunctions(functions), () => undefined);
+    return import("./generated/reference/index.json").then(
         ({ default: index }) => {
             FUNCTIONS = index.functions;
             LIBRARIES = new Set(index.pages.flatMap((p) => (p.library ? [p.library] : [])));
         },
         () => undefined,
     );
+};
 if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => void loadReferenceIndex(), { timeout: 4000 });
 else setTimeout(() => void loadReferenceIndex(), 2000);
 
@@ -387,6 +391,8 @@ attachContextMenu(editorHost, (event) => {
             );
         } },
         { label: "Select all", shortcut: `${MOD}+A`, action: () => selectAll(view) },
+        "separator",
+        { label: "Insert keyword or function…", shortcut: "Ctrl+Space", disabled: !sel.empty, action: () => openSuggestions(view) },
         "separator",
         { label: "Undo", shortcut: `${MOD}+Z`, disabled: undoDepth(view.state) === 0, action: () => undo(view) },
         { label: "Redo", shortcut: `${MOD}+Shift+Z`, disabled: redoDepth(view.state) === 0, action: () => redo(view) },

@@ -7,7 +7,10 @@ How the site is put together and how it stays in step with the engine. For what 
 Entry points, each its own folder so they build to clean URLs:
 
 - `/` — `index.html` / `src/home.ts` — landing page.
-- `/ide/` — `ide/index.html` / `src/ide.ts` — the IDE.
+- `/ide/` — `ide/index.html` / `src/ide.ts` — the IDE. The parameter hints and the list of keywords and
+  functions (Ctrl+Space, or the right-click menu) are `src/editor/assist.ts`, over `src/editor/signatures.ts`,
+  which reads the program's text. How the engine's functions are called comes from the generated reference
+  (`scripts/lib/signatures.mjs`, loaded as `virtual:signatures`), so a sync updates it.
 - `/guide/` and `/guide/<chapter>/` — `guide/index.html` / `src/guide.ts` — the language guide: an overview,
   then one page per file in `content/guide/`, all from the one shell (virtual pages, as for the reference below).
   `scripts/lib/guide-pages.mjs` puts the pages together. Link to a section as `/guide/#id` from anywhere, or
@@ -302,7 +305,12 @@ The site follows the engine instead of being updated by hand:
   documented output, checks that functions mentioned in the text exist, and
   that the generated metadata and reference are up to date (running the
   reference's examples again). It points at the exact file and line of anything
-  that no longer works.
+  that no longer works. It uses the engine folder as it is, changes that are not
+  committed included.
+- `npm run check:engine -- --remote` does the same with the engine on GitHub (its
+  `main` branch; `--remote=v6.11.3` for another branch or tag), so it needs no engine
+  folder: it clones the engine into a temporary folder, builds it (`git`, `make` and a
+  C++17 compiler are needed, and the build takes minutes) and deletes it afterwards.
 - `npm test` also renders every page of the site and checks that every internal
   link lands on a page and an id that exist, and that every Open in IDE link
   carries a program the IDE can open.

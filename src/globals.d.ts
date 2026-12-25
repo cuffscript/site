@@ -6,3 +6,9 @@ declare module "virtual:guide-search" {
     const items: import("./guideSearch").GuideSearchItem[];
     export default items;
 }
+
+/** How each function is called, made by scripts/vite-plugin-content.mjs from the reference. */
+declare module "virtual:signatures" {
+    const functions: import("./editor/signatures").LibraryFunction[];
+    export default functions;
+}
