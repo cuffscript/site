@@ -43,12 +43,12 @@ A class is declared with `class Name do: ... end`. Its body holds field declarat
 
 - The name starts with a capital letter (`InvalidClassName` ({{error.InvalidClassName}}) otherwise).
 - A class is declared at the top level of a file, never inside a block or a function (`ClassNotTopLevel` ({{error.ClassNotTopLevel}})). A class declared in a module is visible to the whole program once the module is loaded.
-- Classes and functions share one name space: a class cannot have the name of a function, of another class, or of the built-in `Error` (`ClassNameConflict` ({{error.ClassNameConflict}})).
+- Classes and functions share one name space: a class cannot have the name of a function, of another class, or of a built-in class, `Error` or `Task` (`ClassNameConflict` ({{error.ClassNameConflict}})).
 - Like functions, classes exist from the start of the program, so a class may be used above the place where it is written.
 
 ### Fields
 
-A field is declared like a variable: `[private] [constant] [type] [name] = [value]`. The default value is worked out again for every object, so each object gets its own list or map. The default cannot use `self`. The set of fields is fixed: reading or writing a field that the class does not have raises `UnknownMember` ({{error.UnknownMember}}), and the message lists the fields it does have, which catches a misspelt name. A field keeps its declared type, and every store into it is checked, not only the default. A `constant` field is written in capitals, can be set while `init` runs, and cannot be changed afterwards.
+A field is declared like a variable: `[private] [constant] [type] [name] = [value]`. The default value is worked out again for every object, so each object gets its own list or map. The default can call functions and make objects, but it can use neither `self` nor any variable: give a field that depends on one its value in `init`. The set of fields is fixed: reading or writing a field that the class does not have raises `UnknownMember` ({{error.UnknownMember}}), and the message lists the fields it does have, which catches a misspelt name. A field keeps its declared type, and every store into it is checked, not only the default. A `constant` field is written in capitals, can be set while `init` runs, and cannot be changed afterwards.
 
 A field is read and written with a dot, as in `player.name` and `player.x = 5`. Fields are places like any other, so `add item to self.items` and `self.grid[2][3] = 0` work on what a field holds.
 
@@ -153,7 +153,7 @@ print(v.code)   note: PrivateMemberAccess, code is private
 - A method with the same name in the child **replaces** the parent's for objects of the child. There is no `override` word.
 - `super.name(arguments)` calls the parent's version on the same object. It is available only in a method of a class that has a parent.
 - A child that does not define `init` uses its parent's. A child that defines `init` does not get the parent's automatically: call it with `super.init(...)` when you need it.
-- A child cannot declare a field or method that has the name of one it already has (`DuplicateMember` ({{error.DuplicateMember}})). A class cannot extend itself, directly or through its ancestors, nor a function, nor the built-in `Task` (`InvalidInheritance` ({{error.InvalidInheritance}})). A name that is no class at all, such as a variable or a misspelling, is `UnknownClass` ({{error.UnknownClass}}).
+- A child cannot declare a field that its parent already has, and a field and a method cannot share a name, whichever of the two is inherited (`DuplicateMember` ({{error.DuplicateMember}})). A class cannot extend itself, directly or through its ancestors, nor a function, nor the built-in `Task` (`InvalidInheritance` ({{error.InvalidInheritance}})). A name that is no class at all, such as a variable or a misspelling, is `UnknownClass` ({{error.UnknownClass}}).
 
 ```cuff
 class Animal do:

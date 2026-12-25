@@ -42,15 +42,17 @@ const WORD = /[A-Za-z_][A-Za-z0-9_]*/y;
 const NUMBER = /\d+(?:\.\d+)?/y;
 const isWord = (t: Token | undefined, text?: string): t is Token => t?.kind === "word" && (text === undefined || t.text === text);
 
-/** The end of a string that opens at `from` with `quote`; it stops at the end of the line when it is not closed. */
+/**
+ * The end of a string whose text starts at `from`. A string may span lines, but one that is never closed is still
+ * being typed: it is taken to stop at the end of its line, so that the rest of the program is read as usual.
+ */
 function stringEnd(text: string, from: number, quote: string): { to: number; closed: boolean } {
-    let i = from + 1;
-    while (i < text.length && text[i] !== "\n") {
-        if (text[i] === "\\" && quote === '"' && text[i + 1] !== "\n") i++;
+    for (let i = from; i < text.length; i++) {
+        if (text[i] === "\\") i++;
         else if (text[i] === quote) return { to: i + 1, closed: true };
-        i++;
     }
-    return { to: Math.min(i, text.length), closed: false };
+    const eol = text.indexOf("\n", from);
+    return { to: eol === -1 ? text.length : eol, closed: false };
 }
 
 export function tokenize(text: string): Token[] {
@@ -74,23 +76,21 @@ export function tokenize(text: string): Token[] {
     };
     indent = /^[ \t]*/.exec(text)?.[0].length ?? 0;
 
-    /** Code up to the end of the text, or (inside f"{...}") to the `}` that ends it or the end of the line. */
-    const code = (inString: boolean): void => {
+    /** Code up to `limit`, or (inside f"{...}") to the `}` that ends it. */
+    const code = (inString: boolean, limit: number): void => {
         let braces = 0;
-        while (pos < text.length) {
+        while (pos < limit) {
             const ch = text[pos] as string;
-            if (ch === "\n") {
-                if (inString) return;
-                newline();
-            } else if (/\s/.test(ch)) pos++;
+            if (ch === "\n" && !inString) newline();
+            else if (/\s/.test(ch)) pos++;
             else if (inString && ch === "}" && braces === 0) return;
-            else if (inString && ch === "'") {
-                const { to, closed } = stringEnd(text, pos, "'");
-                push("string", to, closed);
-            } else if (ch === '"') {
-                if (inString) return;
-                const { to, closed } = stringEnd(text, pos, '"');
-                push("string", to, closed);
+            else if (inString && text.startsWith('\\"', pos)) {
+                // A string of the expression in an f-string, written \"...\".
+                const end = text.indexOf('\\"', pos + 2);
+                push("string", end === -1 || end >= limit ? limit : end + 2, end !== -1 && end < limit);
+            } else if (ch === "'" || ch === '"') {
+                const { to, closed } = stringEnd(text, pos + 1, ch);
+                push("string", Math.min(to, limit), closed && to <= limit);
             } else if (!inString && text.startsWith('f"', pos)) formatString();
             else if (match(NUMBER)) push("number", pos + (match(NUMBER) as string).length);
             else {
@@ -121,27 +121,28 @@ export function tokenize(text: string): Token[] {
 
     const formatString = () => {
         const start = pos;
+        const { to: end, closed: ended } = stringEnd(text, pos + 2, '"');
         let i = pos + 2;
         // The pieces of text between the {...} are strings of their own; an open piece ends "not closed".
         const piece = (to: number, closed: boolean) => {
             if (to > pos) push("string", to, closed);
         };
-        while (i < text.length && text[i] !== "\n") {
-            if (text[i] === "\\" && text[i + 1] !== "\n") i += 2;
-            else if (text[i] === '"') return piece(i + 1, true);
+        const limit = ended ? end - 1 : end;
+        while (i < limit) {
+            if (text[i] === "\\") i += 2;
             else if (text[i] === "{" && text[i + 1] === "{") i += 2;
             else if (text[i] === "{") {
                 piece(i, i > start);
                 push("interp", i + 1);
-                code(true);
-                push("interpEnd", text[pos] === "}" ? pos + 1 : pos);
+                code(true, limit);
+                push("interpEnd", pos < limit ? pos + 1 : pos);
                 i = pos;
             } else i++;
         }
-        piece(Math.min(i, text.length), false);
+        piece(end, ended);
     };
 
-    code(false);
+    code(false, text.length);
     return out;
 }
 
@@ -170,9 +171,15 @@ export function readDefinitions(text: string): Definitions {
     const classes = new Map<string, ClassInfo>();
     const libraries = new Set<string>();
     let current: ClassInfo | null = null;
+    // Inside brackets a line may start anywhere, so its indentation says nothing.
+    let brackets = 0;
     tokens.forEach((t, i) => {
         if (t.kind === "comment") return;
-        if (current && t.first && t.indent === 0) {
+        if (t.first && isWord(t) && STATEMENTS.has(t.text)) brackets = 0;
+        const outside = brackets === 0;
+        if (t.kind === "open") brackets++;
+        else if (t.kind === "close" && brackets > 0) brackets--;
+        if (current && t.first && t.indent === 0 && outside) {
             current.to = t.from;
             current = null;
         }

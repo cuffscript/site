@@ -5,7 +5,20 @@ summary: Values and types, variables and constants, text, operators, indexing, c
 
 ## Lines, blocks and indentation {#blocks}
 
-A statement is written on one line. The only exception is inside brackets: the elements of a list or map and the arguments of a call may continue over several lines between the opening and the closing bracket, and a list or map may end with a trailing comma. A line cannot end in the middle of an expression, so `number x = 1 +` is a syntax error.
+A statement is written on one line. The only exception is inside brackets: from an opening `(`, `[` or `{` to its closing one, a line break counts as a space and the lines may be indented in any way. This holds for calls, lists, maps, parameter lists and parts of an expression, so a long condition can be put into parentheses. A list or map may end with a trailing comma. Outside brackets a line cannot end in the middle of an expression, so `number x = 1 +` is a syntax error.
+
+```cuff
+number age = 30
+boolean member = true
+if (age >= 18
+    and member) do:
+    print("welcome")
+end
+```
+
+```output
+welcome
+```
 
 A statement that owns a block (`if`, `loop`, `func`, `class`, `with` and the `or_else` handler) ends its header line with `do:`, holds a body of further statements, and is closed by its own `end`. A missing or surplus `end` is a syntax error. Write each body line one level deeper than its header, and every line of the body at the same level. You can indent with spaces or tabs (a tab counts as four columns), but keep to one style within a file. The engine enforces this: a body written on its own lines that is not indented is a syntax error, and so is a line indented deeper than the rest of its body ("unexpected indentation") or one that returns to a level that no enclosing block uses ("inconsistent indentation"). `end` still closes the block; indentation alone does not. An empty body needs no indentation, because `end` (or `else`) may follow the `do:` line directly. Blank lines, and lines of only spaces or tabs, are ignored and not checked against the indentation, with LF or Windows (CRLF) line endings alike.
 
@@ -167,7 +180,7 @@ print(SNAPSHOT, source)
 [1, 2, 3] [1, 2, 3, 99]
 ```
 
-A **constant map** refuses `CONFIG["key"] = ...` and `remove "key" from CONFIG`, but the map itself is not frozen: another variable that was given the same map can still change it, and the constant then shows that change. Copy it with `copy(CONFIG)` when you need a map that is independent of the constant.
+Nothing can be changed through the name of a **constant map or object**, at any depth: `CONFIG["key"] = ...`, `remove "key" from CONFIG`, `add 443 to CONFIG["ports"]` and `PLAYER.score = 1` are all errors. The map or object itself is not frozen: another variable that was given it can still change it, and the constant then shows that change. Copy it with `copy(CONFIG)` when you need a map that is independent of the constant.
 
 ```cuff error=ConstantReassignment
 constant map SETTINGS = {"volume": 5}
@@ -195,7 +208,7 @@ an empty list is falsy
 
 ## Text and f-strings {#text}
 
-The operator `+` joins two texts. An **f-string** puts values into text: write `f"..."` and put an expression between braces, and its display form is inserted. To write a brace itself, double it (`{{` and `}}`). Inside the braces, write text with single quotes, because a double quote would end the f-string. An error inside the braces is reported at the line of the f-string.
+The operator `+` joins two texts. An **f-string** puts values into text: write `f"..."` and put an expression between braces, and its display form is inserted. To write a brace itself, double it (`{{` and `}}`). Inside the braces, write text with single quotes, because a double quote would end the f-string. A double quote that the expression cannot do without, as in a pattern literal, is written `\"`: `f"{count(text, p\"[num]\")} digits"`. An error inside the braces is reported at the line of the f-string.
 
 ```cuff
 str city = "Seoul"
@@ -217,7 +230,7 @@ The **display form** is what `print`, an f-string and `to_str` show for a value.
 
 ## Operators {#operators}
 
-**Arithmetic.** `*`, `/`, `%`, `**` and the unary `-` need numbers. `/` always divides as floating point, so `5 / 2` is `2.5`, and dividing by zero is an error (`DivisionByZero` ({{error.DivisionByZero}})). `%` is the remainder of a division and takes the sign of the divisor (`-7 % 3` is `2`). `**` raises to a power and groups from the right, so `2 ** 3 ** 2` is `2 ** 9`. `+` adds two numbers, joins two texts, or joins two lists into a new list. Any other combination, such as `"a" + 1`, is a `TypeMismatch` ({{error.TypeMismatch}}) error: convert explicitly with `to_str` or `to_number`.
+**Arithmetic.** `*`, `/`, `%`, `**` and the unary `-` need numbers. `/` always divides as floating point, so `5 / 2` is `2.5`, and dividing by zero is an error (`DivisionByZero` ({{error.DivisionByZero}})). `%` is the remainder of a division and takes the sign of the divisor (`-7 % 3` is `2`). `**` raises to a power and groups from the right, so `2 ** 3 ** 2` is `2 ** 9`. `+` adds two numbers, joins two texts, or joins two lists into a new list. A number is always finite: a result that is too large for one, about 1.8 × 10^308, is an `InvalidArgumentValue` ({{error.InvalidArgumentValue}}) error, so there is no infinity to test for. Any other combination, such as `"a" + 1`, is a `TypeMismatch` ({{error.TypeMismatch}}) error: convert explicitly with `to_str` or `to_number`.
 
 ```cuff
 print(5 / 2, 7 % 3, -7 % 3, 2 ** 10, 2 ** 3 ** 2, -2 ** 2)
@@ -309,7 +322,7 @@ Some details to remember:
 
 ## Comments and the colon rule {#colon-comments}
 
-A single-line comment starts with `note:` and runs to the end of the line, either on its own line or after code. A multi-line comment starts when `note:` is the last thing on its line and runs until the word `endnote`. The comment ends at the **first** `endnote`, wherever it appears (even in the middle of a line), so do not write that word inside the comment's text. What follows `endnote` on its line is ignored when the comment began a line; when the comment began behind code, the statement goes on after it.
+A single-line comment starts with `note:` and runs to the end of the line, either on its own line or after code. A multi-line comment starts when `note:` is the last thing on its line and runs until the word `endnote`. The comment ends at the **first** `endnote`, wherever it appears (even in the middle of a line), so do not write that word inside the comment's text (a longer word that contains it, such as `endnotes`, does not end it). What follows `endnote` on its line is ignored when the comment began a line; when the comment began behind code, the statement goes on after it.
 
 ```cuff
 note: a single-line comment

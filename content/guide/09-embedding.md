@@ -334,7 +334,7 @@ The host can reach into the program it has run:
 
 - `engine.call("name", {arguments})` calls a function that an earlier piece declared and gives its value in `Outcome::value`. The arguments are checked as a script's call is checked, and default values fill in the missing ones. An `async` function runs to its end, as `await f()` does.
 - `engine.get("name")` gives the value of a top-level variable, or nothing (it is a `std::optional<Value>`). A list, map or object is shared with the program, so a change the host makes through it is seen by the program.
-- `engine.set("name", value)` assigns to a top-level variable as a script would, so its type and `constant` are respected; a name the program does not have is declared as `any`.
+- `engine.set("name", value)` assigns to a top-level variable as a script would, so its type and `constant` are respected; a name the program does not have is declared as `any`. A number that is not finite is refused ({{error.InvalidArgumentValue}}), as it is for an argument of `engine.call`.
 - `engine.addFunction("name", function)` makes a function of the host callable from scripts as `name(...)`, from the next piece that runs, for as long as the engine lasts (a `reset()` keeps it). The function receives an `Args` and returns a `Value`. `Args` checks the arguments as a library function does, so a wrong call is reported at the call, naming the function and the argument: `expectCount(n)`, `number(i)`, `str(i)`, `list(i)`, `map(i)` and `boolean(i)`; `fail("message")` ends the call with an error that a script can catch with `or_else`. A host function must not wait, and it may not call `run`, `call` or `set` on the engine that is running it.
 
 ```cpp

@@ -26,6 +26,7 @@ print(DEFAULT_GREETING)
 These are the rules:
 
 - **The path.** It is relative to the folder of the script that runs, and it must stay inside that folder (or inside the folder that the host program set as the root). An absolute path, or one that escapes with `../`, raises `ModuleAccessDenied` ({{error.ModuleAccessDenied}}). A file that does not exist raises `ModuleNotFound` ({{error.ModuleNotFound}}), and a file that fails to parse raises `ModuleParseFailed` ({{error.ModuleParseFailed}}).
+- **Folder names.** Written as above, the path ends at the first space and is made of English letters, digits, `_`, `-`, `.` and `/`. A folder with any other sign in its name goes in quotes: `use greetings from "./my lib"`.
 - **It runs once.** The code of a module runs the first time it is loaded. Later `use` statements for the same module, including circular ones, do nothing.
 - **What you get.** The functions and classes of the module become available to the whole program. Its top-level variables are copied into the scope that wrote `use`, after the module has run. A function from a module follows the same rule as any other function: to read a variable that its module defined at the top level, it bridges the name with `global` first, as `greet` does above.
 - **Nesting.** Modules may load other modules, up to a depth limit (`ModuleLimitExceeded` ({{error.ModuleLimitExceeded}}) beyond it).
@@ -70,7 +71,7 @@ Mathematical functions on numbers. Anything that is not a finite number (the squ
 | `math_sign(x)` | `-1`, `0` or `1` |
 | `math_min(a, ...)`, `math_max(a, ...)` | The smallest or largest of one or more numbers, or of the numbers in one list |
 | `math_clamp(value, low, high)` | `value`, kept between `low` and `high` |
-| `math_log(x [, base])`, `math_log2(x)`, `math_log10(x)`, `math_exp(x)` | Logarithms (natural by default) and `e` to the power `x` |
+| `math_log(x [, base])`, `math_log2(x)`, `math_log10(x)`, `math_exp(x)` | Logarithms (natural by default) and `e` to the power `x`. When `x` is a whole power of `base`, `math_log` gives that whole number |
 | `math_sin(x)`, `math_cos(x)`, `math_tan(x)` | Trigonometry, in radians |
 | `math_asin(x)`, `math_acos(x)`, `math_atan(x)`, `math_atan2(y, x)` | Inverse trigonometry, giving radians |
 | `math_pi()`, `math_e()` | The constants, called with no arguments |

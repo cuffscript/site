@@ -149,10 +149,10 @@ Every function a script can call, with the page that describes it. Functions mar
 | [`split`](/reference/builtins/) | always available | `split` |
 | [`str_char_code`](/reference/dlc/string/#str_char_code) | `DLC:string` | `char_code` |
 | [`str_ends_with`](/reference/dlc/string/#str_ends_with) | `DLC:string` | `ends_with` |
-| [`str_from_char_code`](/reference/dlc/string/#str_from_char_code) | `DLC:string` |  |
+| [`str_from_char_code`](/reference/dlc/string/#str_from_char_code) | `DLC:string` | `from_char_code` |
 | [`str_lower`](/reference/dlc/string/#str_lower) | `DLC:string` | `lower` |
-| [`str_pad_left`](/reference/dlc/string/#str_pad_left) | `DLC:string` |  |
-| [`str_pad_right`](/reference/dlc/string/#str_pad_right) | `DLC:string` |  |
+| [`str_pad_left`](/reference/dlc/string/#str_pad_left) | `DLC:string` | `pad_left` |
+| [`str_pad_right`](/reference/dlc/string/#str_pad_right) | `DLC:string` | `pad_right` |
 | [`str_repeat`](/reference/dlc/string/#str_repeat) | `DLC:string` | `repeat` |
 | [`str_starts_with`](/reference/dlc/string/#str_starts_with) | `DLC:string` | `starts_with` |
 | [`str_trim`](/reference/dlc/string/#str_trim) | `DLC:string` | `trim` |
@@ -170,4 +170,4 @@ Every function a script can call, with the page that describes it. Functions mar
 | [`to_number`](/reference/builtins/#to_number) | always available | `to_number` |
 | [`to_str`](/reference/dlc/convert/) | `DLC:convert` |  |
 | [`to_str`](/reference/builtins/#to_str) | always available | `to_str` |
-| [`type_of`](/reference/builtins/#type_of) | always available |  |
+| [`type_of`](/reference/builtins/#type_of) | always available | `type_of` |

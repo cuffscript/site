@@ -58,6 +58,20 @@ test("commas in lists, maps and strings do not count", () => {
     assert.equal(hint("math_max([1, 2, |])"), "math_max(«a», ...)");
 });
 
+test("strings in single quotes, over several lines, and with \\\" in an f-string", () => {
+    assert.equal(hint("print('a, \"(b', |)"), "print(a, «b», ...)");
+    assert.equal(hint('print("one,\ntwo, (", |)'), "print(a, «b», ...)");
+    assert.equal(hint('print(f"{count(t, p\\"[num],(\\")}", |)'), "print(a, «b», ...)");
+    assert.equal(hint(`print(f"{names['}'] + to_str(|)}")`), "to_str(«x»)");
+    assert.equal(hint('func f(number a) do:\nend\nprint(f(|), "open'), "f(«number a»)");
+});
+
+test("a parameter list over several lines, in a class too", () => {
+    const code = "class A do:\n    func f(\nnumber a,\nnumber b\n) do:\n    end\n    func g(str s) do:\n    end\nend\nA x = A()\n";
+    assert.equal(hint(`${code}x.f(1, |)`), "f(number a, «number b»)");
+    assert.equal(hint(`${code}x.g(|)`), "g(«str s»)");
+});
+
 test("nothing outside a call, in a comment, in a declaration or after a keyword", () => {
     for (const code of ["print(1)|", "note: print(|", "note:\nprint(|\nendnote", "func print(|)", "if (|", "unknown(|)", "(|)"]) {
         assert.equal(hint(code), null, code);

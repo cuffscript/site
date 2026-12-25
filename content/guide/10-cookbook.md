@@ -156,11 +156,10 @@ go
 **Reverse a string** (positions are characters, so Hangul and emoji work too):
 
 ```cuff
-use DLC:string
 str word = "stressed"
 str reversed = ""
-loop repeat number i = length(word) ~ 1 do:
-    reversed = reversed + word[i]
+loop each str letter in word do:
+    reversed = letter + reversed
 end
 print(reversed)
 ```
@@ -176,8 +175,8 @@ use DLC:string
 func is_palindrome(str text) do:
     str clean = str_lower(text)
     str back = ""
-    loop repeat number i = length(clean) ~ 1 do:
-        back = back + clean[i]
+    loop each str letter in clean do:
+        back = letter + back
     end
     return clean is back
 end

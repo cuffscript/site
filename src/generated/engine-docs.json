@@ -172,7 +172,7 @@
       "meaning": "A name declared again where the same function or program already declares it.",
       "reserved": false,
       "catchable": false,
-      "detail": "A name is declared a second time where the same function, or the top level of the program, already declares it: in the same block, in a block inside it, or as a parameter or a loop variable with the name of a variable declared before. Give the second one another name, or assign to the first (`total = 2`). Two blocks side by side may declare the same name, and so may two functions. It is also raised for a second function of the same name at the top level of one file: both cannot be meant, so rename one or remove it (a later shell entry may still declare a function again).",
+      "detail": "A name is declared a second time where the same function, or the top level of the program, already declares it: in the same block, in a block inside it, or as a parameter or a loop variable with the name of a variable declared before. Give the second one another name, or assign to the first (`total = 2`). Two blocks side by side may declare the same name, and so may two functions. It is also raised for a second function of the same name at the top level of one file: both cannot be meant, so rename one or remove it.",
       "example": "number total = 1\nnumber total = 2",
       "report": "[E2-010] Syntax Error at line 2, column 8\n  |\n2 | number total = 2\n  |        ^^^^^ 'total' is already declared here\n\n  hint: give it a new value with `total = ...`, or choose another name"
     },
@@ -348,9 +348,9 @@
       "meaning": "A function that has not been declared.",
       "reserved": false,
       "catchable": true,
-      "detail": "A function that does not exist. Check the spelling, and remember that library functions need their `use DLC:...` line first; `length` needs one of the string, list or map libraries.",
+      "detail": "A function that does not exist. Check the spelling, and remember that a library function needs its `use DLC:...` line first (the hint names the library) and a function of a module the module's `use`.",
       "example": "print(missing_fn(1))",
-      "report": "[E4-002] Runtime Error at line 1, column 7\n  |\n1 | print(missing_fn(1))\n  |       ^^^^^^^^^^ undefined function 'missing_fn'\n\n  hint: check the spelling, or make sure it's declared before this point"
+      "report": "[E4-002] Runtime Error at line 1, column 7\n  |\n1 | print(missing_fn(1))\n  |       ^^^^^^^^^^ undefined function 'missing_fn'\n\n  hint: check the spelling; the functions of a module are there after its `use`"
     },
     {
       "code": "E4-003",
@@ -359,7 +359,7 @@
       "meaning": "A constant that is changed after it was created.",
       "reserved": false,
       "catchable": true,
-      "detail": "A constant, or a constant list, was changed. Declare the value without `constant` if it has to change. To change a constant list, copy it first into an ordinary list.",
+      "detail": "A constant was changed, or what it holds: see [constants](language.md#33-constants) for what is protected. Declare the value without `constant` if it has to change. To change a constant list, copy it first into an ordinary list.",
       "example": "constant number MAX = 1\nMAX = 2",
       "report": "[E4-003] Runtime Error at line 2, column 1\n  |\n2 | MAX = 2\n  | ^^^ cannot change constant 'MAX'"
     },
@@ -601,7 +601,7 @@
       "meaning": "An argument of the right type but a value the function or operator does not accept.",
       "reserved": false,
       "catchable": true,
-      "detail": "The argument has the right type, but a value the function cannot use: text that is not a number, a negative square root, an empty list where the function needs one element, and so on. The message says which. Check the value first, or recover with `or_else`.",
+      "detail": "The argument has the right type, but a value the function cannot use: text that is not a number, a negative square root, an empty list where the function needs one element, and so on. An operator raises it when its result is [too large for a number](language.md#42-arithmetic). The message says which. Check the value first, or recover with `or_else`.",
       "example": "print(to_number(\"abc\"))",
       "report": "[E4-025] Runtime Error at line 1, column 7\n  |\n1 | print(to_number(\"abc\"))\n  |       ^^^^^^^^^ to_number() could not parse \"abc\" as a number"
     },
@@ -733,7 +733,7 @@
       "meaning": "Two fields or methods of one class with the same name.",
       "reserved": false,
       "catchable": true,
-      "detail": "A class declares two members with the same name, or a child declares a field its parent already has, or a method has the name of a field. Rename one of them.",
+      "detail": "A class declares two members with the same name, or a child declares a field its parent already has, or a field and a method have the same name, whichever of the two is inherited. Rename one of them.",
       "example": "class Box do:\n    number size = 1\n    number size = 2\nend",
       "report": "[E4-037] Runtime Error at line 3, column 12\n  |\n3 |     number size = 2\n  |            ^^^^ 'size' is declared twice in class 'Box'"
     },

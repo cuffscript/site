@@ -30,7 +30,7 @@ fib(10) = 55
 
 These are the rules for declaring and calling:
 
-- **Where.** Functions are declared at the top level of a program or module, or in a block of it (an `if`, say). Declaring one inside another function or a method raises `NestedFunctionNotSupported` ({{error.NestedFunctionNotSupported}}), so always declare functions at the top level.
+- **Where.** Functions are declared at the top level of a program or module, or in a block of it (an `if`, say, where the function exists once its declaration has run). Declaring one inside another function or a method raises `NestedFunctionNotSupported` ({{error.NestedFunctionNotSupported}}), so always declare functions at the top level.
 - **Hoisting.** Declarations are processed before the program runs, so a function may be called on a line above the one that declares it. Two functions with the same name at the top level of one file are a syntax error (`DuplicateDeclaration` ({{error.DuplicateDeclaration}})); a module may still bring in a function whose name the program already has. The body of a block may be empty and written on one line for every kind of block (`func later() do: end`).
 - **Argument count.** A call must pass at least as many arguments as the function has parameters without a default, and at most as many as it has parameters; otherwise the error is `ArgumentCountMismatch` ({{error.ArgumentCountMismatch}}). There are no variable-length parameter lists.
 - **Not values.** A function is not a value: it cannot be stored in a variable, passed to another function, returned or compared. There are no closures. A function that has the name of a built-in function replaces that built-in for the whole program.
@@ -248,9 +248,9 @@ Tasks that all wait for each other can never go on: that is `TaskDeadlock` ({{er
 
 ## Calling a function as a method {#methods}
 
-A built-in or library function whose first argument is the value it works on can also be written as a method of that value: `value.name(other arguments)` runs the function with `value` as its first argument. The method name is the function name without its library prefix: `str_upper(s)` is `s.upper()`, `list_sort(xs)` is `xs.sort()` and `map_keys(m)` is `m.keys()`. The functions `length`, `contains` and `index_of` keep their names, the conversions are `x.to_str()`, `x.to_number()` and `x.to_boolean()`, and the pattern functions are methods too (`text.find(p"[num]+")`). `copy` is a method of lists, maps and objects.
+A built-in or library function whose first argument is the value it works on can also be written as a method of that value: `value.name(other arguments)` runs the function with `value` as its first argument. The method name is the function name without its library prefix: `str_upper(s)` is `s.upper()`, `list_sort(xs)` is `xs.sort()` and `map_keys(m)` is `m.keys()`. The functions `length`, `contains` and `index_of` keep their names, the conversions are `x.to_str()`, `x.to_number()` and `x.to_boolean()`, and the pattern functions are methods too (`text.find(p"[num]+")`). `copy` is a method of lists, maps and objects, and `type_of` of every value.
 
-A method needs the library of its function, loaded with `use DLC:...`, just as the function form does. A function without a receiver, such as `math_min`, `random_int`, `time_now`, `file_read` or `network_get`, is not a method. The plain function form always works too, and methods can be chained.
+A method needs the library of its function, loaded with `use DLC:...`, just as the function form does. The functions that are always available and those of `DLC:string`, `DLC:list`, `DLC:map`, `DLC:math` and `DLC:json` have such methods. A function with no value to work on, such as `math_min` or `list_range`, is not a method, and neither is a function of any other library, such as `random_int`, `file_read` or `network_get`. The plain function form always works too, and methods can be chained.
 
 ```cuff
 use DLC:string, DLC:list
