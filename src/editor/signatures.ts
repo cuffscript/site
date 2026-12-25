@@ -39,7 +39,7 @@ interface Token {
 }
 
 const WORD = /[A-Za-z_][A-Za-z0-9_]*/y;
-const NUMBER = /\d+(?:\.\d+)?/y;
+const NUMBER = /\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 const isWord = (t: Token | undefined, text?: string): t is Token => t?.kind === "word" && (text === undefined || t.text === text);
 
 /**

@@ -18,6 +18,9 @@ import { cuffSyntaxHighlighting } from "../editor/highlightStyle";
 import { cuffEditorTheme } from "../editor/theme";
 import type { CuffFile } from "../engine/types";
 
+// Ctrl/Cmd+Enter runs the program (src/ide.ts); CodeMirror's own command for it would add an empty line.
+const editingKeymap = defaultKeymap.filter((binding) => binding.key !== "Mod-Enter");
+
 const baseExtensions: Extension[] = [
     selectableLineNumbers,
     highlightActiveLine(),
@@ -32,7 +35,7 @@ const baseExtensions: Extension[] = [
     cuffLanguage,
     cuffSyntaxHighlighting,
     cuffEditorTheme,
-    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+    keymap.of([...closeBracketsKeymap, ...editingKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
 ];
 
 export class EditorManager {

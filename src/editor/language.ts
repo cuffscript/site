@@ -1,136 +1,31 @@
-import { StreamLanguage } from "@codemirror/language";
+import { StreamLanguage, indentService, indentUnit } from "@codemirror/language";
 import type { StringStream } from "@codemirror/language";
-import {
-    CUFF_KEYWORDS,
-    CUFF_TYPES,
-    CUFF_LITERALS,
-    CUFF_CONSTANT_NAME,
-    CUFF_OPERATORS,
-} from "./keywords";
+import type { Extension } from "@codemirror/state";
+import { CUFF_WORDS } from "./keywords";
+import { indentation, nextPiece, startScan } from "./tokens";
+import type { Scan } from "./tokens";
 
-interface CuffState {
-    blockComment: boolean;
-    inFString: boolean;
-    inInterp: boolean;
-}
-
-const WORD_RE = /^[A-Za-z_][A-Za-z0-9_]*/;
-
-function token(stream: StringStream, state: CuffState): string | null {
-    if (state.blockComment) {
-        if (stream.match(/^endnote\b/)) {
-            state.blockComment = false;
-            return "comment";
-        }
-        stream.skipToEnd();
-        return "comment";
-    }
-
-    if (stream.eatSpace()) return null;
-
-    if (state.inFString) {
-        if (state.inInterp) {
-            if (stream.eat("}")) {
-                state.inInterp = false;
-                return "string";
-            }
-            if (stream.eat("'")) {
-                while (!stream.eol()) {
-                    if (stream.next() === "'") break;
-                }
-                return "string";
-            }
-            if (stream.match(/^\d+(\.\d+)?/)) return "number";
-            if (stream.match(WORD_RE)) return "variableName";
-            stream.next();
-            return "operator";
-        }
-        if (stream.match("{{") || stream.match("}}")) return "string";
-        if (stream.eat("{")) {
-            state.inInterp = true;
-            return "string";
-        }
-        if (stream.eat('"')) {
-            state.inFString = false;
-            return "string";
-        }
-        if (stream.eat("\\")) {
-            if (!stream.eol()) stream.next();
-            return "string";
-        }
-        stream.next();
-        return "string";
-    }
-
-    // the p of a pattern literal p"..." belongs to the string
-    if (stream.match(/^p(?=")/)) return "string";
-
-    if (stream.match(/^f"/)) {
-        state.inFString = true;
-        return "string";
-    }
-
-    if (stream.eat('"')) {
-        while (!stream.eol()) {
-            const ch = stream.next();
-            if (ch === "\\") {
-                if (!stream.eol()) stream.next();
-                continue;
-            }
-            if (ch === '"') break;
-        }
-        return "string";
-    }
-
-    if (stream.match(/^\d+(\.\d+)?/)) return "number";
-
-    if (stream.match(/^note\b/)) {
-        if (stream.peek() === ":") {
-            stream.next();
-            const restOfLine = stream.string.slice(stream.pos).trim();
-            if (restOfLine.length === 0) {
-                state.blockComment = true;
-            } else {
-                stream.skipToEnd();
-            }
-            return "comment";
-        }
-        return "keyword";
-    }
-
-    const word = stream.match(WORD_RE) as RegExpMatchArray | null;
-    if (word) {
-        const text = word[0];
-        if (CUFF_KEYWORDS.has(text)) return "keyword";
-        if (CUFF_TYPES.has(text)) return "typeName";
-        if (CUFF_LITERALS.has(text)) return "atom";
-        if (text.length > 1 && CUFF_CONSTANT_NAME.test(text)) return "className";
-        return "variableName";
-    }
-
-    if (stream.match(/^(>=|<=)/)) return "operator";
-    const next = stream.peek();
-    if (next !== undefined && CUFF_OPERATORS.has(next)) {
-        stream.next();
-        return "operator";
-    }
-    if (stream.match(/^[()[\]{}]/)) return "bracket";
-    if (stream.match(/^[,:.]/)) return "punctuation";
-
-    stream.next();
-    return null;
-}
-
-export const cuffLanguage = StreamLanguage.define<CuffState>({
+const language = StreamLanguage.define<Scan>({
     name: "cuffscript",
-    startState: (): CuffState => ({
-        blockComment: false,
-        inFString: false,
-        inInterp: false,
-    }),
-    token,
+    startState: startScan,
+    token(stream: StringStream, scan: Scan): string | null {
+        const { to, style } = nextPiece(stream.string, stream.pos, scan, CUFF_WORDS);
+        stream.pos = Math.min(to, stream.string.length);
+        return style;
+    },
     languageData: {
         commentTokens: { line: "note:" },
-        closeBrackets: { brackets: ["(", "[", "{", '"'] },
+        closeBrackets: { brackets: ["(", "[", "{", '"', "'"], stringPrefixes: ["f", "p"] },
+        // Typing the last letter of these moves the line to where it belongs.
+        indentOnInput: /^\s*(?:end|else|[)\]}])$/,
     },
 });
+
+const indent = indentService.of((context, pos) => {
+    const line = context.state.doc.lineAt(pos);
+    // On a line of spaces only, Enter keeps the indentation that was chosen there.
+    if (pos > line.from && line.text.trim() === "") return null;
+    return indentation(context.state.doc.sliceString(0, pos), context.textAfterPos(pos), context.unit, CUFF_WORDS);
+});
+
+export const cuffLanguage: Extension = [language, indent, indentUnit.of("    ")];

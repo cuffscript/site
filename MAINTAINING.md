@@ -105,7 +105,8 @@ in the reference, a library (`DLC:math`) to its page. Plain words such as `count
   (the SharedArrayBuffer/Atomics protocol behind real-time `input()`). This is
   the "glue" layer between the wasm package and the UI.
 - `src/editor/` — CodeMirror language definition, theme, and the static code
-  highlighter used on the guide and landing pages.
+  highlighter used on the guide and landing pages. Both colour code by the one
+  set of rules in `tokens.ts`, which also says how far Enter indents a line.
 - `src/ide/` — editor/tab/console state management.
 - `src/examples/` — curated example projects. They are discovered from the
   folder (`NN_name.cuff`, or `NN_name/main.cuff` + more files); drop a file in

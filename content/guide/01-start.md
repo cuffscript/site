@@ -63,6 +63,9 @@ The IDE on this site runs the real CuffScript engine inside your browser, so the
 
 - **Run (Ctrl/Cmd + Enter)** runs the currently open tab as the entry point of the program.
 - **Format (Shift + Alt + F)** lays the open file out in the house style, as the [`cufffmt`](/reference/cufffmt/) formatter does: four spaces per block, one space around operators and after commas. Only the spaces between words change, every line stays where it was, and Undo takes it back. A file with a syntax error is left as it is, and the status beside the buttons says why.
+- **Enter** indents the next line for you: one level deeper after `do:` or an open bracket. Typing `end` or `else` brings the line back to its block, and **Tab** puts in four spaces.
+- **Parameter hints** appear when you type the `(` of a call, for the built-in and library functions and for your own. **Ctrl + Shift + Space** opens the hint for the call the cursor is in, and Escape closes it.
+- **Ctrl + Space** lists the keywords and functions you can put in at the cursor. The same list is in the right-click menu, as **Insert keyword or function…**.
 - **View AST** shows the tokens and the syntax tree without running the code. It is the same information as `cuffc --ast`.
 - **Line numbers** can be pressed to select a whole line, and dragged to select several lines at once.
 - **View bytecode** runs the program and prints, in order with its output, the bytecode that each piece of it is compiled into. It is the same information as `cuffc --bytecode`.
