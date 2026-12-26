@@ -48,7 +48,8 @@ Entry points, each its own folder so they build to clean URLs:
   `BRAND_ASSETS` names the files; `check:engine` fails when one is no longer in the engine's `assets/`.
 - `/thanks/` — `thanks/index.html` / `src/thanksPage.ts` — the engine repository's `THANKS.md`, read from
   GitHub as the page opens and rendered by `scripts/lib/thanks-render.mjs` (strict mode, as the changelog), one
-  card per `## ` heading. A new name shows up without rebuilding the site.
+  card per `## ` heading. A new name shows up without rebuilding the site. The picture is that of the GitHub
+  profile the heading links to; without one the card shows the first letter of the name.
 - `/status/` — `status/index.html` / `src/statusPage.ts` — the newest CI run of each workflow in the repositories
   of `statusRepos` (`src/siteConfig.json`), from GitHub's API; `scripts/lib/status-render.mjs` decides what counts
   and how often to ask. The API allows 60 requests an hour per address without signing in, so each repository is

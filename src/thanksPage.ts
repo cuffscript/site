@@ -19,6 +19,8 @@ async function show(): Promise<void> {
         if (rendered.people === 0) throw new Error("no one is listed");
         intro.innerHTML = rendered.introHtml;
         cards.innerHTML = rendered.cardsHtml;
+        // A picture that does not load goes, and the letter behind it shows.
+        for (const img of cards.querySelectorAll(".thanks-avatar img")) img.addEventListener("error", () => img.remove());
     } catch {
         intro.innerHTML = `<p class="guide-lead">The list could not be loaded from GitHub. <a href="${BLOB_URL}" target="_blank" rel="noreferrer">Read THANKS.md on GitHub →</a></p>`;
     } finally {

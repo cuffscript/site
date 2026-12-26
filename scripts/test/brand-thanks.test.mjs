@@ -54,9 +54,20 @@ test("thanks: an introduction, then one card per person; relative links go to th
     assert.equal(r.people, 2);
     assert.ok(r.introHtml.includes('href="https://github.com/o/r/blob/main/CONTRIBUTING.md"'));
     assert.doesNotMatch(r.introHtml, /<h1/, "the page has its own title");
-    assert.match(r.cardsHtml, /<section class="thanks-card" id="[^"]+">\n<h2>Ann \(<a href="https:\/\/github\.com\/ann"/);
+    assert.match(r.cardsHtml, /<section class="thanks-card" id="[^"]+">\n<div class="thanks-head">.*<h2>Ann \(<a href="https:\/\/github\.com\/ann"/);
     assert.ok(r.cardsHtml.includes("<code>engine/x.h</code>"));
     assert.doesNotMatch(r.cardsHtml, /<hr/);
+});
+
+test("thanks: a picture for a GitHub profile, a letter for everyone", () => {
+    const card = (heading) => renderThanks(`## ${heading}\n\nHelped.\n`, SITE).cardsHtml;
+    const ann = card("Ann ([@ann-b](https://github.com/ann-b))");
+    assert.match(ann, /<span class="thanks-avatar" aria-hidden="true">A<img src="https:\/\/avatars\.githubusercontent\.com\/ann-b\?s=96" alt=""/);
+    for (const heading of ["Éva", "Bo ([site](https://example.com/bo))", "Cy ([#1](https://github.com/o/r/issues/1))", 'D ([x](https://github.com/a"b))']) {
+        const html = card(heading);
+        assert.doesNotMatch(html, /<img/, heading);
+        assert.ok(html.includes(`aria-hidden="true">${heading[0]}</span>`), heading);
+    }
 });
 
 test("thanks: the fetched text cannot add markup", () => {
