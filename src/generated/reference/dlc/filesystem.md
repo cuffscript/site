@@ -23,7 +23,7 @@ inside the host's configured root (`--root`). The boundary is the same one `use 
 | <a id="file_makedir"></a>`file_makedir(path)` | Makes the folder and the missing folders on the way to it. `true` when the folder exists afterwards, also when it was already there; `false` otherwise, for example when a file is in the way. |
 | <a id="file_removedir"></a>`file_removedir(path)` | Removes an empty folder. `false` for a folder with anything in it, for a file, for a path that does not exist, and for the allowed folder itself. |
 | <a id="file_copy"></a>`file_copy(from, to)` | Copies a regular file. It never replaces anything: `false` when `to` already exists, when `from` is not a regular file, and when the folder of `to` does not exist. |
-| <a id="file_move"></a>`file_move(from, to)` | Renames or moves a file or a folder within the allowed folder. It never replaces anything: `false` when `to` exists or `from` does not, and the allowed folder itself cannot be moved. A move to another disk can fail and gives `false`. |
+| <a id="file_move"></a>`file_move(from, to)` | Renames or moves a file or a folder within the allowed folder. It never replaces anything: `false` when `to` exists or `from` does not, and the allowed folder itself cannot be moved. A move to another disk can fail and gives `false`. Windows refuses to rename what another program has open, as a virus scanner has every new file for a moment, so there `file_move` keeps trying for a few tenths of a second. |
 
 The paths and the text must be strings (`E4-005` otherwise), and the number of arguments must match (`E4-010`).
 

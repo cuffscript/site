@@ -645,7 +645,7 @@ These functions read and write real local files and folders next to the script. 
 | `file_makedir(path)` | Makes the folder and the missing folders on the way to it; `true` when the folder exists afterwards, also when it was already there |
 | `file_removedir(path)` | Removes an **empty** folder; `false` for a folder with anything in it, for a file, for a missing path, and for the allowed folder itself |
 | `file_copy(from, to)` | Copies a regular file; `false` when `to` already exists, when `from` is not a regular file, or when the folder of `to` does not exist |
-| `file_move(from, to)` | Renames or moves a file or a folder inside the allowed folder; `false` when `to` already exists or `from` does not |
+| `file_move(from, to)` | Renames or moves a file or a folder inside the allowed folder; `false` when `to` already exists or `from` does not. On Windows it keeps trying for a few tenths of a second while another program, such as a virus scanner, has the file open |
 
 Reading a file that does not exist gives `empty` instead of an error, so test the result with `is empty`.
 

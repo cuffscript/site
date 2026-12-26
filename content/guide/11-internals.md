@@ -148,10 +148,10 @@ The listing it produces (shortened to what matters here):
      3  LoadK       r2 0
      4  EachPrep    r4 r0
      5  EachNext    r4 r3 ->10  must be number
-     6  JLtK        r3 0 ->8  if false
-     7  Jmp         ->5
-     8  Add         r2 r2 r3
-     9  Jmp         ->5
+     6  JNotLtNK    r3 0 ->8
+     7  Jmp         ->9
+     8  AddN        r2 r2 r3
+     9  EachLoop    r4 r3 ->6  must be number
     10  Mul         r4 r2 r1
     11  DivK        r4 r4 100
     12  Add         r4 r2 r4
@@ -163,9 +163,9 @@ How to read it:
 
 - **Each heading is one piece of code.** A statement of the top level is compiled just before it runs, a function the first time it is called, so `total` is listed *after* the statement that calls it, because that call is what compiled it. A function that is never called never appears.
 - **`r` is a register,** one of the numbered slots a running piece of code keeps its values in. Every variable a function declares has a register of its own for the whole call, and the rest hold the operands of the expression being worked out. `g` is a variable of the top level, `->` the instruction a jump goes to, and a bare number or text a constant. A name after `;` is what the instruction refers to.
-- **The word at the start of a line is the operation.** `LoadK` puts a constant in a register, `NewList` makes a list from consecutive registers, `Call` calls a function by name (its arguments are the registers from `r`, and the result replaces the first of them), `Add` `Mul` `DivK` are arithmetic (a `K` means a constant on the right, as in `/ 100`), `Ret` returns a value and `RetNil` returns `empty`.
-- **Loops and conditions are jumps.** `EachPrep` takes what `loop each` walks and `EachNext` hands out one element, or jumps to the end; `JLtK r3 0 ->8 if false` compares and jumps in one instruction, which is the `if price < 0` of the program. `skip` became the `Jmp ->5` back to `EachNext`.
-- **Words at the end of a line are flags:** a type to check (`must be number`), or the sense of a jump.
+- **The word at the start of a line is the operation.** `LoadK` puts a constant in a register, `NewList` makes a list from consecutive registers, `Call` calls a function by name (its arguments are the registers from `r`, and the result replaces the first of them), `Add` `Mul` `DivK` are arithmetic (a `K` means a constant on the right, as in `/ 100`, and an `N` that both sides can only be numbers, as in `AddN`, so their types are not looked at), `Ret` returns a value and `RetNil` returns `empty`.
+- **Loops and conditions are jumps.** `EachPrep` takes what `loop each` walks. `EachNext` stands before the body and hands out the first element, or jumps past the loop when there is none; `EachLoop` stands after it and jumps back while there is another. `JNotLtNK r3 0 ->8` compares and jumps in one instruction, when the test does not hold, which is the `if price < 0` of the program. `skip` became the `Jmp ->9` to `EachLoop`.
+- **Words at the end of a line are flags,** such as a type to check (`must be number`).
 - **`ChkDecl` and `DefChk` are where a value is checked against a declared type.** `DeclG` declares the top-level variable `shown`.
 
 The exact instructions change from one engine version to the next; the way of reading them does not. The complete instruction set, with what each operand means, is in the [engine's own notes on the bytecode machine]({{site.blobUrl}}/docs/internals/bytecode.md).
