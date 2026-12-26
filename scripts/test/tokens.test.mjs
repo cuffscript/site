@@ -73,8 +73,9 @@ test("highlighting changes no text of the examples", () => {
     assert.ok(files.length > 10);
     for (const file of files) {
         const code = fs.readFileSync(path.join(dir, file), "utf8").replace(/\r\n/g, "\n");
-        const text = highlight(code, words).replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-        assert.equal(text, code, file);
+        // Without its spans the HTML is the escaped code: nothing is lost, added or left unescaped.
+        const text = highlight(code, words).split(/<span class="tok-[a-z]+">|<\/span>/).join("");
+        assert.equal(text, code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"), file);
         // Every line of the examples stands where the editor would put it.
         const lines = code.split("\n");
         lines.forEach((line, n) => {
