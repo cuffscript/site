@@ -377,7 +377,7 @@ false
   |       ^^^^^^^^ host_add() expects 2 argument(s), got 1
 ```
 
-A value is a `cuff::Value`. Make one with `Value::makeNumber(double)`, `makeStr(std::string)`, `makeBool(bool)`, `Value()` for `empty`, `makeList(...)` or `makeMap(...)`; ask it with `type()`, `isNumber()`, `isStr()`, `isBool()`, `isList()`, `isMap()`, `isObject()` and `isEmpty()`; read it with `asNumber()`, `asStr()`, `asBool()`, `asList()` and `asMap()`. The last two give a `Ref`, which is used as a smart pointer is and becomes a `std::shared_ptr` where one is asked for. Reading a value as a type it is not is a programming error, which a build without `NDEBUG` stops with an assertion. `toDisplayString()` is the text `print` writes.
+A value is a `cuff::Value`. Make one with `Value::makeNumber(double)`, `makeStr(std::string)`, `makeBool(bool)`, `Value()` for `empty`, `makeList(...)` or `makeMap(...)`; ask it with `type()`, `isNumber()`, `isStr()`, `isBool()`, `isList()`, `isMap()`, `isObject()` and `isEmpty()`; read it with `asNumber()`, `asStr()`, `asBool()`, `asList()` and `asMap()`. The last two give a `Ref`, which is used as a smart pointer is and becomes a `std::shared_ptr` where one is asked for. The `items` of a list are a `cuff::ItemVector<Value>`, used as a `std::vector` is, made from one and turned into one. Reading a value as a type it is not is a programming error, which a build without `NDEBUG` stops with an assertion. `toDisplayString()` is the text `print` writes.
 
 ### Giving a program hardware {#embedding-hardware}
 

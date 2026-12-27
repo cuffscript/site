@@ -67,6 +67,7 @@ Mathematical functions on numbers. Anything that is not a finite number (the squ
 | `math_pow(base, exponent)` | `base` to the power `exponent`, the same as `base ** exponent` |
 | `math_mod(a, b)` | The remainder of `a / b`, the same as `a % b` (takes the sign of `b`) |
 | `math_round(x [, digits])` | Rounds to `digits` decimal places (0 to 15, default 0); halves round away from zero |
+| `math_to_fixed(x, digits)` | `x` as a text with exactly `digits` decimal places (0 to 15), rounded as `math_round` rounds |
 | `math_floor(x)`, `math_ceil(x)`, `math_trunc(x)` | Round down, round up, round toward zero |
 | `math_sign(x)` | `-1`, `0` or `1` |
 | `math_min(a, ...)`, `math_max(a, ...)` | The smallest or largest of one or more numbers, or of the numbers in one list |
@@ -124,6 +125,18 @@ print(math_round(2.675, 2), math_round(0.125, 2), math_round(-0.125, 2))
 
 ```output
 2.67 0.13 -0.13
+```
+
+A number does not keep zeros at its end, so `math_round(2.5, 2)` is `2.5`. For an amount of money or a column that lines up, `math_to_fixed` gives a text with a fixed number of decimals. The decimal mark is always a point, and there are no thousands separators.
+
+```cuff
+use DLC:math
+number price = 2.5
+print(math_round(price, 2), math_to_fixed(price, 2), price.to_fixed(0))
+```
+
+```output
+2.5 2.50 3
 ```
 
 The bit functions and the base functions work on the whole numbers from `0` to `9007199254740991` (2^53 - 1), the ones that a `number` holds exactly. A negative number, a fraction or a larger one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}), and so does a left shift that would push a bit past the 53rd, so no bit is lost silently. There are no negative numbers, so `math_bit_not` takes the width to complement in. The language has no hexadecimal or binary literals: `math_from_base` reads them from text and `math_to_base` writes them. Each of the nine is also a method: `12.bit_and(10)`, `255.to_base(16)`, `"ff".from_base(16)`.
@@ -310,7 +323,7 @@ Functions on lists. They follow a functional style: they **return a new list** a
 | Function | Result |
 |---|---|
 | `list_sort(xs)` | A copy in ascending order. The elements must be all numbers or all texts |
-| `list_sort_by(xs, key)` | A copy of a list of maps or objects, in ascending order of the value each has under `key` (a key of the maps, or a field of the objects) |
+| `list_sort_by(xs, key)` | A copy of a list of maps or objects, in ascending order of the value each has under `key` (a key of the maps, or a field of the objects). With a number as `key`, a copy of a list of lists, by what each has at that position |
 | `list_reverse(xs)` | A copy in reverse order |
 | `list_unique(xs)` | A copy with later duplicates removed |
 | `list_join(xs, separator)` | The elements of a list of texts joined with `separator` (convert other values with `to_str` first) |
@@ -353,6 +366,23 @@ end
 Mia 24
 Ben 31
 Dana 31
+```
+
+A list of lists is sorted by a position, counted as an index is: from 1, or from the end with a negative number. With `map_entries`, that puts a map in the order of its values:
+
+```cuff
+use DLC:list, DLC:map
+
+map votes = {"tea": 4, "milk": 1, "juice": 7}
+loop each list entry in map_entries(votes).sort_by(2).reverse() do:
+    print(entry[1], entry[2])
+end
+```
+
+```output
+juice 7
+tea 4
+milk 1
 ```
 
 ### `DLC:map` {#dlc-map}

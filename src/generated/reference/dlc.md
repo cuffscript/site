@@ -25,7 +25,7 @@ A function whose first argument is the value it works on can also be called as a
 
 | Library | Load it with | Functions | Reference |
 | :--- | :--- | ---: | :--- |
-| math | `use DLC:math` | 34 | [math](/reference/dlc/math/) |
+| math | `use DLC:math` | 35 | [math](/reference/dlc/math/) |
 | string | `use DLC:string` | 12 | [string](/reference/dlc/string/) |
 | time | `use DLC:time` | 3 | [time](/reference/dlc/time/) |
 | datetime | `use DLC:datetime` | 5 | [datetime](/reference/dlc/datetime/) |

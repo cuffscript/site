@@ -68,7 +68,7 @@ print(n)
 27
 ```
 
-**`loop each`** visits what a collection holds: the elements of a list, the keys of a map (in the order they were added), or the characters of a text. The loop variable is declared in the header together with its type, as in `loop each str word in words do:`, and every element is checked against that type as it is taken (`DeclarationTypeMismatch`); use `any` when the elements differ. An empty collection runs the body no times. The loop works from a snapshot taken when it starts, so adding to the list inside the body does not make the loop longer. This is the loop to use whenever you want to go through a list, because a `repeat` loop over its positions would run twice for an empty list.
+**`loop each`** visits what a collection holds: the elements of a list, the keys of a map (in the order they were added), or the characters of a text. The loop variable is declared in the header together with its type, as in `loop each str word in words do:`, and every element is checked against that type as it is taken (`DeclarationTypeMismatch`); use `any` when the elements differ. An empty collection runs the body no times. The loop visits what the collection held when it started, so adding to the list inside the body does not make the loop longer. This is the loop to use whenever you want to go through a list, because a `repeat` loop over its positions would run twice for an empty list.
 
 ```cuff
 loop each str word in ["red", "", "blue", "stop", "green"] do:
@@ -202,6 +202,8 @@ print(items)
 ```
 
 **Positions must exist.** Position `0` raises `ZeroIndexAccess` ({{error.ZeroIndexAccess}}) and a position past the end raises `IndexOutOfRange` ({{error.IndexOutOfRange}}), for an assignment to an element and for `remove at` alike. `add`, and `remove at`, need a list; using them on a map is an error.
+
+**A list as a queue.** `add` at the end and `remove at 1` at the front work well together: neither moves the other items, so it is fast however long the list is. Removing from the middle of a long list does move items.
 
 **Nested collections.** Because a place can have any number of steps, the same three statements reach as deep as you like.
 

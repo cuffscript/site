@@ -19,6 +19,7 @@ summary: Common mistakes, known limitations, related links
 | `remove 2 from items` to delete the second element | `remove` takes a **value**, so this removes the first element that equals `2` (an error when there is none). | Use `remove at 2 from items` to remove by position. |
 | `loop repeat number i = 1 ~ length(items)` over a list that may be empty | A range is never empty, so it still runs twice. | Use `loop each any item in items do:`. |
 | `0.1 + 0.2 is 0.3` | Decimal fractions are not exact. | Round both sides first with `math_round`. |
+| Expecting `2.50` from `math_round(2.5, 2)` | A number does not keep zeros at its end. | `math_to_fixed(2.5, 2)` gives the text `2.50`. |
 | `number x = input()` | `input()` always returns a `str`, and a variable keeps its declared type. | Convert it with `to_number(input())`. |
 | Storing a value of another type in a variable (`number n = 1`, then `n = "one"`) | A variable keeps the type it was declared with. | Declare it `any` when it has to hold different types. |
 | Declaring a name twice in one function | A name is declared once; the second declaration is a syntax error. | Assign to the first variable: `total = 2`. |
