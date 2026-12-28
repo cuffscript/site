@@ -198,7 +198,7 @@ test("home: counts shown in the text come from the real data, not from memory", 
     assert.ok(tour.includes(`${Object.keys(ctx.meta.dlc).length} libraries`), "DLC count");
     assert.ok(tour.includes(Object.keys(ctx.meta.dlc).join(", ")), "DLC list");
     const exampleCount = fs.readdirSync(path.join(root, "src/examples")).filter((n) => /^\d+_/.test(n)).length;
-    assert.ok(tour.includes(`${exampleCount} ready-made examples`), "example count");
+    assert.ok(tour.includes(`${exampleCount} complete programs that cover the language`), "example count");
 });
 
 test("page shells still contain every placeholder, and applying content removes them all", () => {
@@ -243,7 +243,7 @@ test("authoring mistakes fail the build with file:line, not silently", () => {
             fs.writeFileSync(f, before);
         }
     };
-    bad("content/home/20-why.md", (s) => `${s}\n{{engine.noSuchThing}}\n`);
+    bad("content/home/03-why.md", (s) => `${s}\n{{engine.noSuchThing}}\n`);
     bad("content/guide/04-functions.md", (s) => s.replace("{#functions}", "{#async}")); // duplicate id
     bad("content/guide/02-syntax.md", (s) => `${s}\n\`\`\`cuff\nnever closed\n`);
     bad("content/home/30-tour.md", (s) => s.replace("id: tour", "type: weird\nid: tour"));
@@ -261,7 +261,7 @@ test("{{error.Name}} prints the engine's own tag, and the guide uses it instead 
 test("home: the highlights card is a grid of tiles, each with a title", () => {
     const tiles = [...home.cardsHtml.matchAll(/<article class="home-feature">\n<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
     assert.ok(tiles.length >= 3, "several tiles");
-    assert.ok(tiles.includes("Counting starts at 1"));
+    assert.ok(tiles.includes("Mistakes found before the run"));
     assert.ok(home.cardsHtml.includes('<div class="home-features">'));
 });
 

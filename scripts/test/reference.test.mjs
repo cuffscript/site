@@ -558,14 +558,14 @@ test("every Open in IDE link on the site carries a project the IDE can open", ()
 test("home: the links card makes one tile per '### [Title](/url)', and the tiles hold no other link", () => {
     const home = buildHome(ctx, buildGuide(ctx));
     const tiles = [...home.cardsHtml.matchAll(/<a class="home-link" href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(tiles, ["/ide/", "/guide/", "/reference/", "/examples/", "/errors/", "/download/"]);
+    assert.deepEqual(tiles, ["/guide/", "/reference/", "/examples/", "/errors/", "/download/", "/ide/"]);
     const section = home.cardsHtml.slice(home.cardsHtml.indexOf('id="explore"'), home.cardsHtml.indexOf("</section>", home.cardsHtml.indexOf('id="explore"')));
     assert.equal((section.match(/<a /g) ?? []).length, tiles.length, "a link inside a tile");
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-links-"));
     fs.cpSync(path.join(root, "content"), path.join(dir, "content"), { recursive: true });
     fs.cpSync(path.join(root, "src"), path.join(dir, "src"), { recursive: true });
-    const file = path.join(dir, "content/home/03-explore.md");
+    const file = path.join(dir, "content/home/35-explore.md");
     const original = fs.readFileSync(file, "utf8");
     fs.writeFileSync(file, original.replace("Write and run programs", "Write and run [programs](/x/)"));
     assert.throws(() => buildHome(loadContext(dir), buildGuide(loadContext(dir))), /holds a link/);

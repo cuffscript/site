@@ -6,9 +6,9 @@ title: Frequently asked questions
 
 Short answers to the questions people ask first. Click a question to open it.
 
-### Is CuffScript only for beginners?
+### Is CuffScript a complete language?
 
-It is designed to be easy to start with, but it is a complete language and not a toy. It has functions (with typed parameters and default values), classes with inheritance and private members, `async` calls, pattern matching, error handling with `or_else` and `fail`, modules, and built-in libraries for math and bit operations, text, lists, maps, JSON, CSV, dates, time, hashes, binary formats, file paths and random numbers. What it leaves out on purpose, such as closures, multiple inheritance and `==`, keeps the language small enough to learn completely.
+Yes. It has functions (with typed parameters, default values and return types), classes with inheritance and private members, `async` calls, pattern matching, error handling with `or_else` and `fail`, modules, and built-in libraries for math and bit operations, text, lists, maps, JSON, CSV, dates, time, hashes, binary formats, file paths and random numbers. What it leaves out on purpose, such as closures, multiple inheritance and `==`, keeps the language small enough to know completely.
 
 ### Do I need to install anything to try it?
 
@@ -47,7 +47,7 @@ Like Python, CuffScript reads close to plain English and indents its blocks. The
 
 ### What can I build with it?
 
-CuffScript suits small programs: text processing and validation, working with lists, maps and JSON, calculations, game logic, teaching examples, and scripts that live inside another application. In a browser tab a program has no file access and cannot open network connections. The native `cuffc` adds reading and writing files and folders (`DLC:filesystem`) and plain HTTP requests (`DLC:network`).
+CuffScript suits small programs: text processing and validation, working with lists, maps and JSON, calculations, game logic, and scripts that live inside another application. In a browser tab a program has no file access and cannot open network connections. The native `cuffc` adds reading and writing files and folders (`DLC:filesystem`) and plain HTTP requests (`DLC:network`).
 
 ### What are DLCs?
 

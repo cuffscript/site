@@ -20,4 +20,4 @@ print(f"fib(10) = {fib(10)}")
 fib(10) = 55
 ```
 
-The IDE comes with {{examples.count}} ready-made examples that take you from basic syntax to modules, in order. They are all on the [examples page](/examples/), where each one runs in the page.
+The [examples page](/examples/) has {{examples.count}} complete programs that cover the language from basic syntax to modules, each one runnable in the page.

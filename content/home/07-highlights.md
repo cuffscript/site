@@ -8,7 +8,7 @@ What sets CuffScript apart, in six short programs. Every snippet here is run by 
 
 ### Reads like plain English
 
-Keywords are words you already know: `if`, `loop`, `and`, `or`, `is`, `do:` and `end`. A variable is declared with its type, as in `number age = 25`, and changed with a plain `=`. A block opens with `do:` and closes with `end`, so you can always see where it starts and stops.
+Keywords are plain words: `if`, `loop`, `and`, `or`, `is`, `do:` and `end`. A variable is declared with its type, as in `number age = 25`, and changed with a plain `=`. A block opens with `do:` and closes with `end`, so you can always see where it starts and stops.
 
 ```cuff
 number age = 25
@@ -22,22 +22,28 @@ end
 adult
 ```
 
-### Counting starts at 1
+### Mistakes found before the run
 
-The first item of a list or a text is number 1, a slice includes both of its ends, and `-1` is the last item. It is the way people count.
+The engine checks the whole program before its first line runs, even a function that nothing calls yet, and reports only what is certain to fail. Nothing here is printed, because of one misspelt name.
 
-```cuff
-list colors = ["red", "green", "blue"]
-print(colors[1], colors[-1], colors[2~3])
+```cuff error=UndefinedVariable
+func greet(str name) do:
+    print(nme)
+end
+
+print("starting")
 ```
 
-```output
-red blue ["green", "blue"]
+```text vars
+ERROR: [{{error.UndefinedVariable}}] Check Error at line 2, column 11
+  |
+2 |     print(nme)
+  |           ^^^ undefined variable 'nme'
 ```
 
 ### Patterns you can read
 
-Describe text with words like `[num]` and `[let]` instead of cryptic symbols, then use the pattern to check, find, replace or split text.
+Describe text with words like `[num]` and `[let]` instead of regular-expression symbols, then use the pattern to check, find, replace or split text.
 
 ```cuff
 str phone = "010-1234-5678"
@@ -89,7 +95,7 @@ Rex says woof
 
 ### Runs anywhere
 
-The same engine runs in your browser as WebAssembly (the IDE on this site), as the command-line tool `cuffc`, and inside your own JavaScript, TypeScript or C++ project.
+The same engine runs as the command-line tool `cuffc`, inside your own C++, JavaScript or TypeScript project, and in a browser as WebAssembly.
 
 ```bash
 npm install cuffscript-wasm

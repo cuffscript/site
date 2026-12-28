@@ -4,14 +4,16 @@ title: CuffScript
 slogan: “As easy as a game, as light as a feather, and as fast as a flash.”
 ---
 
-CuffScript is a language built less to perfect any one piece of syntax than to make programming itself feel less intimidating. There is nothing to install or configure: press **Run** on the program here, or open the IDE and run your first line in your browser within a few seconds.
+CuffScript is a lightweight, general-purpose scripting language whose code reads close to natural language. Variables carry their types, blocks open with `do:` and close with `end`, and text patterns are written in words.
+
+It has functions, classes, modules, pattern matching and error recovery, and it checks a whole program for mistakes before running it. The same small engine works as a command-line tool, inside a C++ or JavaScript application, and in a browser.
 
 <div class="home-cta">
-<a class="btn btn-primary" href="/ide/">
+<a class="btn btn-primary" href="/guide/">Read the language guide</a>
+<a class="btn" href="/ide/">
 <span id="icon-play" class="home-btn-icon"></span>
-Run it in the IDE
+Try it in the browser
 </a>
-<a class="btn" href="/guide/">Read the language guide</a>
 </div>
 
 ::: div home-hero-try

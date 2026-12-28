@@ -6,13 +6,9 @@ title: Where to go
 
 Everything on this site, by what you want to do.
 
-### [Try it in the browser](/ide/)
-
-Write and run programs with the real engine, compiled to WebAssembly. Nothing to install, and a share link turns your program into a URL.
-
 ### [Learn the language](/guide/)
 
-The guide in {{docs.count}} topics, from your first line to classes, modules and embedding the engine, with examples you can run in the page.
+The guide in {{docs.count}} topics, from variables to classes, modules and embedding the engine, with examples you can run in the page.
 
 ### [Look things up](/reference/)
 
@@ -29,3 +25,7 @@ The {{errors.raisedCount}} errors a program can raise: what each one means, what
 ### [Install CuffScript](/download/)
 
 The Windows installer for version {{engine.version}}, with `cuffc`, the `cuffsh` shell, the `cufffmt` formatter and a desktop IDE, or how to build it from source.
+
+### [Try it in the browser](/ide/)
+
+Write and run programs with the real engine, compiled to WebAssembly. Nothing to install, and a share link turns your program into a URL.
