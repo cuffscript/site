@@ -59,8 +59,8 @@ engineVersion.href = `/changelog/#${releaseId(__ENGINE_VERSION__)}`;
 
 const project: ProjectState = loadProject();
 const consoleView = new ConsoleView(consoleEl);
-const editor = new EditorManager(editorHost);
 const engine = new CuffEngine();
+const editor = new EditorManager(editorHost, (source) => engine.check(source));
 // Have the engine loaded by the time Run is pressed.
 CuffEngine.prewarm();
 

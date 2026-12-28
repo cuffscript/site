@@ -23,7 +23,14 @@ export interface FormatRequest {
     source: string;
 }
 
-export type WorkerRequest = RunRequest | FormatRequest;
+// Looks a source through for mistakes, as a run does before it starts (the package's cuffCheck). Nothing runs.
+export interface CheckRequest {
+    id: number;
+    kind: "check";
+    source: string;
+}
+
+export type WorkerRequest = RunRequest | FormatRequest | CheckRequest;
 
 export type WorkerEvent =
     | { id: number; type: "stdout"; text: string }
@@ -35,4 +42,6 @@ export type WorkerEvent =
     | { id: number; type: "stdin-unavailable" }
     | { id: number; type: "done"; success: boolean; error: string; exitStatus: number | null; elapsedMs: number }
     | { id: number; type: "fatal"; message: string }
-    | { id: number; type: "formatted"; success: boolean; text: string; error: string };
+    | { id: number; type: "formatted"; success: boolean; text: string; error: string }
+    // `report` is the engine's report on every mistake it found, "" when there is none.
+    | { id: number; type: "checked"; report: string };

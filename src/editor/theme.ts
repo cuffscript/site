@@ -12,7 +12,8 @@ export const cuffEditorTheme = EditorView.theme({
     ".cm-cursor, .cm-dropCursor": {
         borderLeftColor: "var(--cm-cursor)",
     },
-    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
+    // The long selector is CodeMirror's own: a shorter one loses to its light default.
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": {
         backgroundColor: "var(--cm-selection)",
     },
     ".cm-activeLine": {
@@ -75,6 +76,37 @@ export const cuffEditorTheme = EditorView.theme({
         fontFamily: "var(--font-ui)",
         fontSize: "12.5px",
         lineHeight: 1.45,
+    },
+    ".cm-lintRange-error": {
+        backgroundImage: "none",
+        textDecoration: "underline wavy var(--danger) 1px",
+        textDecorationSkipInk: "none",
+        textUnderlineOffset: "3px",
+    },
+    ".cm-lintRange-active": {
+        backgroundColor: "transparent",
+    },
+    ".cm-diagnostic.cm-diagnostic-error": {
+        padding: "6px 10px",
+        borderLeft: "3px solid var(--danger)",
+    },
+    ".cm-problem": {
+        maxWidth: "min(32rem, calc(100vw - 32px))",
+        fontFamily: "var(--font-ui)",
+        fontSize: "13px",
+        lineHeight: 1.45,
+        whiteSpace: "pre-wrap",
+        overflowWrap: "anywhere",
+    },
+    ".cm-problem-hint": {
+        marginTop: "3px",
+        color: "var(--text-muted)",
+        fontSize: "12.5px",
+    },
+    ".cm-problem a": {
+        color: "var(--accent)",
+        fontFamily: "var(--font-mono)",
+        fontSize: "12px",
     },
     ".cm-tooltip.cm-tooltip-autocomplete > ul": {
         maxHeight: "min(18em, 45vh)",

@@ -1,4 +1,4 @@
-import type { CuffFile, FormatRequest, RunMode, RunRequest, WorkerEvent } from "./types";
+import type { CheckRequest, CuffFile, FormatRequest, RunMode, RunRequest, WorkerEvent } from "./types";
 import {
     createStdinBuffer,
     interactiveStdinSupported,
@@ -33,7 +33,7 @@ export interface RunCallbacks {
 }
 
 const DEFAULT_TIMEOUT_MS = 8000;
-const FORMAT_TIMEOUT_MS = 10000;
+const TOOL_TIMEOUT_MS = 10000;
 
 export interface FormatResult {
     success: boolean;
@@ -86,38 +86,50 @@ function scheduleSpare(): void {
     });
 }
 
-// Formatting runs nothing, so unlike a run it needs no fresh engine: one worker serves every request.
-let formatWorker: Worker | null = null;
-let nextFormatId = 1;
-const pendingFormats = new Map<number, { resolve: (r: FormatResult) => void; reject: (e: Error) => void; timer: number }>();
+// Formatting and checking run nothing, so unlike a run they need no fresh engine: one worker serves every request.
+type ToolRequest = FormatRequest | CheckRequest;
+type ToolAnswer = Extract<WorkerEvent, { type: "formatted" | "checked" }>;
+let toolWorker: Worker | null = null;
+let nextToolId = 1;
+const pendingTools = new Map<number, { resolve: (answer: ToolAnswer) => void; reject: (e: Error) => void; timer: number }>();
 
-function dropFormatWorker(reason: string): void {
-    formatWorker?.terminate();
-    formatWorker = null;
-    for (const [id, p] of pendingFormats) {
+function dropToolWorker(reason: string): void {
+    toolWorker?.terminate();
+    toolWorker = null;
+    for (const [id, p] of pendingTools) {
         window.clearTimeout(p.timer);
         p.reject(new Error(reason));
-        pendingFormats.delete(id);
+        pendingTools.delete(id);
     }
 }
 
-function getFormatWorker(): Worker {
-    if (formatWorker) return formatWorker;
+function askTool(kind: ToolRequest["kind"], source: string, tooSlow: string): Promise<ToolAnswer> {
+    return new Promise((resolve, reject) => {
+        const id = nextToolId++;
+        const timer = window.setTimeout(() => dropToolWorker(tooSlow), TOOL_TIMEOUT_MS);
+        pendingTools.set(id, { resolve, reject, timer });
+        const request: ToolRequest = { id, kind, source };
+        getToolWorker().postMessage(request);
+    });
+}
+
+function getToolWorker(): Worker {
+    if (toolWorker) return toolWorker;
     const worker = createWorker();
     worker.onmessage = (event: MessageEvent<WorkerEvent>) => {
         const e = event.data;
-        const p = pendingFormats.get(e.id);
+        const p = pendingTools.get(e.id);
         if (!p) return;
-        if (e.type === "formatted") {
+        if (e.type === "formatted" || e.type === "checked") {
             window.clearTimeout(p.timer);
-            pendingFormats.delete(e.id);
-            p.resolve({ success: e.success, text: e.text, error: e.error });
+            pendingTools.delete(e.id);
+            p.resolve(e);
         } else if (e.type === "fatal") {
-            dropFormatWorker(e.message);
+            dropToolWorker(e.message);
         }
     };
-    worker.onerror = (event: ErrorEvent) => dropFormatWorker(event.message || "The formatter could not be started.");
-    formatWorker = worker;
+    worker.onerror = (event: ErrorEvent) => dropToolWorker(event.message || "The engine could not be started.");
+    toolWorker = worker;
     return worker;
 }
 
@@ -142,14 +154,18 @@ export class CuffEngine {
 
     // Lays a source out in the house style, as the cufffmt formatter does. Rejects only when the
     // formatter cannot be reached; a source it refuses comes back with success false and the reason.
-    format(source: string): Promise<FormatResult> {
-        return new Promise((resolve, reject) => {
-            const id = nextFormatId++;
-            const timer = window.setTimeout(() => dropFormatWorker("Formatting took too long and was stopped."), FORMAT_TIMEOUT_MS);
-            pendingFormats.set(id, { resolve, reject, timer });
-            const request: FormatRequest = { id, kind: "format", source };
-            getFormatWorker().postMessage(request);
-        });
+    async format(source: string): Promise<FormatResult> {
+        const answer = await askTool("format", source, "Formatting took too long and was stopped.");
+        if (answer.type !== "formatted") throw new Error("The formatter gave no answer.");
+        return { success: answer.success, text: answer.text, error: answer.error };
+    }
+
+    // Looks a source through for mistakes without running it, as a run does before it starts, and gives the
+    // engine's report on all of them ("" when there is none). Rejects only when the engine cannot be reached.
+    async check(source: string): Promise<string> {
+        const answer = await askTool("check", source, "Checking took too long and was stopped.");
+        if (answer.type !== "checked") throw new Error("The check gave no answer.");
+        return answer.report;
     }
 
     // Gets a worker with the engine loaded ready for the next run, when the page is idle.

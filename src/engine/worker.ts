@@ -4,7 +4,7 @@ declare const self: DedicatedWorkerGlobalScope;
 
 import createCuffScriptModule from "cuffscript-wasm";
 import type { CuffScriptModule, RunOutcome } from "cuffscript-wasm";
-import type { CuffFile, FormatRequest, RunRequest, WorkerEvent, WorkerRequest } from "./types";
+import type { CheckRequest, CuffFile, FormatRequest, RunRequest, WorkerEvent, WorkerRequest } from "./types";
 import webPolicy from "./webPolicy.json";
 import engineMeta from "../generated/engine-meta.json";
 import { findBlockedDlcUsage, formatBlockedError, type BlockedDlcs } from "./dlcPolicy";
@@ -84,6 +84,16 @@ async function format(req: FormatRequest): Promise<void> {
     }
 }
 
+async function check(req: CheckRequest): Promise<void> {
+    try {
+        const mod = await loadModule();
+        const outcome = mod.cuffCheck(req.source);
+        post({ id: req.id, type: "checked", report: outcome.success ? "" : outcome.error });
+    } catch (err) {
+        post({ id: req.id, type: "fatal", message: err instanceof Error ? err.message : String(err) });
+    }
+}
+
 function runBytecode(mod: CuffScriptModule, source: string, scriptDir: string): RunOutcome {
     const cuffBytecode = (mod as BytecodeModule).cuffBytecode;
     if (!cuffBytecode) return { success: false, error: "This build of the engine does not export cuffBytecode. Update the cuffscript-wasm package to a version that does.", exited: false, exitStatus: 0 };
@@ -138,6 +148,10 @@ function syncFiles(mod: CuffScriptModule, files: CuffFile[]): void {
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     if ("kind" in event.data && event.data.kind === "format") {
         await format(event.data);
+        return;
+    }
+    if ("kind" in event.data && event.data.kind === "check") {
+        await check(event.data);
         return;
     }
     const req = event.data as RunRequest;

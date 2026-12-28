@@ -13,6 +13,8 @@ import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/sea
 import type { Extension, Text } from "@codemirror/state";
 import { writingHelp } from "../editor/assist";
 import { cuffLanguage } from "../editor/language";
+import { liveCheck } from "../editor/liveCheck";
+import type { Check } from "../editor/liveCheck";
 import { selectableLineNumbers } from "../editor/gutterSelect";
 import { cuffSyntaxHighlighting } from "../editor/highlightStyle";
 import { cuffEditorTheme } from "../editor/theme";
@@ -44,7 +46,7 @@ export class EditorManager {
     private activePath = "";
     private onChangeCallback: ((path: string, content: string) => void) | null = null;
 
-    constructor(parent: HTMLElement) {
+    constructor(parent: HTMLElement, private check: Check) {
         this.view = new EditorView({ parent });
     }
 
@@ -58,6 +60,7 @@ export class EditorManager {
             extensions: [
                 ...baseExtensions,
                 writingHelp(() => this.otherDocs(path)),
+                liveCheck(this.check),
                 EditorView.updateListener.of((update) => {
                     if (update.docChanged) this.onChangeCallback?.(path, update.state.doc.toString());
                 }),
