@@ -49,7 +49,7 @@ func double(number x) do: return x * 2 end
 
 A parameter is written `[type] [name]`, and every parameter has a type. The types are `number`, `str`, `boolean`, `list`, `map`, `match`, `pattern`, `object`, `empty`, `any` and the name of a class; `any` takes a value of every type. A parameter is a variable of its function and keeps its type, so a later assignment to it is checked like any other.
 
-A parameter checks its argument when the function is called. A value of another type stops the run on the calling line with `ParameterTypeMismatch` ({{error.ParameterTypeMismatch}}). `empty` is accepted only by `any` and `empty`.
+A parameter checks its argument when the function is called. A value of another type is an error on the calling line, `ParameterTypeMismatch` ({{error.ParameterTypeMismatch}}). `empty` is accepted only by `any` and `empty`.
 
 ```cuff error=ParameterTypeMismatch
 func add_num(number n1, number n2) do:
@@ -92,6 +92,42 @@ print(nothing() is empty)
 true
 ```
 
+### Return types {#return-types}
+
+A function can say what it returns: the type stands before the name, as in every other declaration. Without a type, or with `any`, it may return every value.
+
+```cuff
+func number area(number width, number height = 1) do:
+    return width * height
+end
+
+func str describe(number size) do:
+    if size > 10 do:
+        return "large"
+    end
+    return "small"
+end
+
+print(describe(area(3, 4)), describe(area(5)))
+```
+
+```output
+large small
+```
+
+With a type, each `return` is checked, and a value that does not fit is `ReturnTypeMismatch` ({{error.ReturnTypeMismatch}}). So is ending without a value, by a bare `return` or at the end of the body, unless the type is `empty`, the type of a function that gives nothing. The function below forgets the case where the name is not `"tea"`:
+
+```cuff error=ReturnTypeMismatch
+func number price(str name) do:
+    if name is "tea" do:
+        return 3
+    end
+end
+print(price("milk"))
+```
+
+A class accepts the objects of its children. For an `async` function the type is that of the result, which `await` gives. The method `init` has no return type, since its call gives the object. The more a program says about its types, the more mistakes are [found before it runs](#check).
+
 ## Scope and global {#scope}
 
 A **scope** is the set of variables that a piece of code can see. CuffScript scopes by function:
@@ -127,14 +163,14 @@ Without the bridge, the name is simply not visible, and the error can be caught 
 number counter = 0
 
 func peek() do:
-    return counter
+    number seen = counter or_else do:
+        print("counter is not visible here")
+        seen = -1
+    end
+    return seen
 end
 
-number seen = peek() or_else do:
-    print("counter is not visible here")
-    seen = -1
-end
-print(seen)
+print(peek())
 ```
 
 ```output
@@ -153,8 +189,6 @@ Put `pure` in front of `func` to promise that a function does not touch the outs
 - A pure method of a class may read the fields of `self`, but changing a field raises `PureFunctionFieldWrite` ({{error.PureFunctionFieldWrite}}).
 
 ```cuff
-number shared_state = 0
-
 pure func double(number x) do:
     return x * 2
 end
@@ -162,7 +196,17 @@ end
 pure func quad(number x) do:
     return double(double(x))   note: a pure function calling a pure one is fine
 end
-print(quad(5))   note: 20
+print(quad(5))
+```
+
+```output
+20
+```
+
+A pure function that calls one that is not pure is refused before the program runs, even when nothing calls it:
+
+```cuff error=PureFunctionImpureCall
+number shared_state = 0
 
 func bump() do:
     global shared_state
@@ -170,7 +214,7 @@ func bump() do:
 end
 
 pure func broken() do:
-    bump()   note: PureFunctionImpureCall, a pure function calls the non-pure bump()
+    bump()   note: bump() is not pure
 end
 ```
 

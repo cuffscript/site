@@ -9,7 +9,7 @@ A program goes through the same four steps every time:
 
 ```text
 1. Read     the whole text becomes a tree; nothing has run yet
-2. Collect  every top-level function, then every class, is put in its table
+2. Collect  every top-level function, then every class, is put in its table, and the program is checked
 3. Run      the other top-level statements, one after another, in the order written
 4. Finish   the tasks that are still alive run to their end
 ```
@@ -47,6 +47,8 @@ print(total)
 number total = 5
 ```
 
+**Step 2 also looks the program through for mistakes that are certain,** such as a name that nothing declares, before anything runs ([Mistakes found before the program runs](#check)). In a program that loads modules this waits until the last of them has been loaded, in step 3.
+
 **Step 3 runs `use` as the statement it is,** so a module's functions exist from the line of the `use` onwards, not before:
 
 ```cuff error=UndefinedFunction
@@ -58,11 +60,11 @@ use half from ./m
 
 ### Compiled as it is reached
 
-Each statement of the top level is compiled to bytecode just before it runs, and a function is compiled the first time it is called. Nothing about *when things happen* changes because of that: a statement still runs when its line is reached, with everything above it done. What it does explain is that a mistake that can only be found by running (an undefined name, a value of the wrong type) is reported when the line that makes it runs, and never for a function that is never called:
+Each statement of the top level is compiled to bytecode just before it runs, and a function is compiled the first time it is called. Nothing about *when things happen* changes because of that: a statement still runs when its line is reached, with everything above it done. What it does explain is that a mistake that can only be found by running (a division by zero, the wrong type in an `any` variable) is reported when the line that makes it runs, and never for a function that is never called:
 
 ```cuff
 func never() do:
-    return missing_name + 1
+    return 1 / 0
 end
 print("fine")
 ```

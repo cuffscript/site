@@ -127,7 +127,7 @@ Ann 26 true empty
 These rules complete the picture:
 
 - The type is one of `number`, `str`, `boolean`, `list`, `map`, `match`, `pattern`, `object`, `empty`, `any` or the name of a class.
-- A variable **keeps the type it was declared with**, and every store into it is checked. A value of another type stops the run with `DeclarationTypeMismatch` ({{error.DeclarationTypeMismatch}}). A class accepts its own objects and those of its children, `object` accepts any object, and `any` accepts every value, so a variable that has to hold values of different types is declared `any`.
+- A variable **keeps the type it was declared with**, and every store into it is checked. A value of another type is an error, `DeclarationTypeMismatch` ({{error.DeclarationTypeMismatch}}). A class accepts its own objects and those of its children, `object` accepts any object, and `any` accepts every value, so a variable that has to hold values of different types is declared `any`.
 - `empty` is a type of its own, and its only value is `empty`. The `empty` that a failed `find` or `match` produces is therefore kept in an `any` variable and tested there with `is empty`.
 - An assignment needs a variable that already exists; otherwise the error is `UndefinedVariable` ({{error.UndefinedVariable}}).
 - A name is declared **once** in a function (or once at the top level of a program). Declaring it again, in the same block, in a block inside it, or as a parameter or loop variable of the same name, is a syntax error (`DuplicateDeclaration` ({{error.DuplicateDeclaration}})) that is found before the program runs: assign to the first variable instead. A name declared inside a block is free again once that block has ended, so two blocks side by side may use the same name.

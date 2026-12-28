@@ -12,6 +12,7 @@ The CuffScript engine is a library, not only a command-line tool. Your own progr
 | What you use | The `cuffscript-wasm` package (the engine compiled to WebAssembly) | The engine's headers, nothing to link | The `cuffc` program, run as a separate process |
 | Where it runs | Browsers and web workers; Node with a small loader | Any C++17 program | Anywhere you can start a process |
 | Run a program | `mod.cuffRun(source, scriptDir)` | `Engine::execute(...)`, or `engine.run(...)` on an `Engine` | `cuffc file.cuff`, or the source on standard input |
+| Look for mistakes without running | `mod.cuffCheck(source)` | `Engine::check(source)` | `cuffc --check file.cuff` |
 | Output | A callback, once per printed line | `std::cout` | Standard output |
 | Errors and exit | `{ success, error, exited, exitStatus }` | `Outcome::error`, `exited`, `exitStatus` | Standard error and the exit status |
 | Limits on a script | None inside the module: run it in a worker that you can terminate | Step and time budgets, libraries switched off, a root folder | The same, as flags |
@@ -141,7 +142,7 @@ true
 
 ### The syntax tree and the bytecode
 
-`mod.cuffDump(source)` parses a program without running it and prints the token list and the syntax tree through your `print` callback, the same information as `cuffc --ast`. `mod.cuffBytecode(source, scriptDir)` runs a program like `cuffRun` and also prints, in order with its output, the bytecode that each piece of it is compiled into, as `cuffc --bytecode` does. Both return `{ success, error, exited, exitStatus }`, which makes them useful for editors and other tools that need to understand a program rather than only run it; this site's IDE uses them for **View AST** and **View bytecode**.
+`mod.cuffCheck(source)` looks a program through for mistakes that are certain, as `cuffRun` does before the program starts ([Mistakes found before the program runs](#check)), and does not run it. On failure `error` has a report for each mistake. `mod.cuffDump(source)` parses a program without running it and prints the token list and the syntax tree through your `print` callback, the same information as `cuffc --ast`. `mod.cuffBytecode(source, scriptDir)` runs a program like `cuffRun` and also prints, in order with its output, the bytecode that each piece of it is compiled into, as `cuffc --bytecode` does. All three return `{ success, error, exited, exitStatus }`, which makes them useful for editors and other tools that need to understand a program rather than only run it; this site's IDE uses the last two for **View AST** and **View bytecode**.
 
 ### Formatting and the version
 
@@ -155,7 +156,7 @@ console.log(mod.cuffVersion());
 
 ### TypeScript
 
-The package ships its own types, so nothing else is needed. `CuffScriptModule` describes the module (`cuffRun`, `cuffDump`, `cuffBytecode`, `cuffFormat`, `cuffVersion` and `FS`), `RunOutcome` the result of a run, and `CuffScriptModuleConfig` the configuration.
+The package ships its own types, so nothing else is needed. `CuffScriptModule` describes the module (`cuffRun`, `cuffCheck`, `cuffDump`, `cuffBytecode`, `cuffFormat`, `cuffVersion` and `FS`), `RunOutcome` the result of a run, and `CuffScriptModuleConfig` the configuration.
 
 ```ts
 import createCuffScriptModule from "cuffscript-wasm";
@@ -246,6 +247,8 @@ g++ -std=c++17 -I/path/to/cuffscript -o host host.cpp
 ./host
 ```
 
+MinGW on Windows says "file too big" when it compiles the headers without optimization; add `-Wa,-mbig-obj` to the command, or `-O1`.
+
 ```text vars
 success: true
 output: 42
@@ -287,6 +290,7 @@ Every call returns an `Engine::Outcome`: `success` says whether it finished, `er
 | `allowPrivateNetworkTargets` | Whether `DLC:network` may reach loopback, private and other non-public addresses | `false` |
 | `filesystemEnabled` | Whether `DLC:filesystem` calls are allowed | `true` |
 | `allowRead`, `allowWrite` | Folders and files outside `rootDir` that `DLC:filesystem` may read, or read and change (`std::vector<std::string>`); a script names them by absolute paths ([Modules and libraries](#dlc-filesystem)) | none |
+| `check` | Whether a program is [looked through for mistakes](#check) before it runs, and refused when it has one | `true` |
 | `collectCycles` | Whether the engine frees, as a program runs, lists, maps and objects that refer only to each other. Off, they wait for `collectCycles()` or the engine's end | `true` |
 | `hardware` | The parts of the device that `DLC:hardware` reaches, each a function of the host ([below](#embedding-hardware)) | none |
 | `arguments` | What the program's [`args()`](#args-exit) gives, in order (`std::vector<std::string>`, UTF-8). `cuffc` puts there every argument after the script | empty |
@@ -296,7 +300,7 @@ A library that is switched off raises `DLCFeatureUnavailable` ({{error.DLCFeatur
 
 ### Programs in pieces
 
-An `Engine` is one program that can be run in pieces. Each `run` parses and executes a piece against the same interpreter, so the variables, functions, classes and loaded modules of earlier pieces are visible to later ones. `reset()` forgets everything the program declared and keeps the options and the host functions. An engine keeps every program it has run until it is reset, because the interpreter holds pointers into them, so its memory grows with the amount of code it has run, and an engine that lives long should be reset now and then.
+An `Engine` is one program that can be run in pieces. Each `run` parses and executes a piece against the same interpreter, so the variables, functions, classes and loaded modules of earlier pieces are visible to later ones. A piece is [checked](#check) before it runs, against what is there at that moment; `run(source, scriptDir, true)` says that it is the last one, so that a name which a function uses and only a later piece could declare is reported too. `reset()` forgets everything the program declared and keeps the options and the host functions. An engine keeps every program it has run until it is reset, because the interpreter holds pointers into them, so its memory grows with the amount of code it has run, and an engine that lives long should be reset now and then.
 
 ```cpp
 // engine.cpp
@@ -322,7 +326,7 @@ int main()
 10
 piece ok: true
 after reset ok: false
-[{{error.UndefinedVariable}}] Runtime Error at line 1, column 7
+[{{error.UndefinedVariable}}] Check Error at line 1, column 7
   |
 1 | print(n)
   |       ^ undefined variable 'n'
@@ -429,7 +433,7 @@ A library that is left out is unknown to that build, exactly as a name that neve
 
 ### Parsing only, memory and threads
 
-`Engine::parse(source)` parses without running. On success its result holds the syntax tree and, if you ask, the token streams, and `Engine::dump(parsed)` prints what `cuffc --ast` prints. Lists, maps and objects are counted, and freed when their last holder lets go. Those that refer to each other in a cycle are found and freed by the engine while a program runs (`collectCycles()` does it at once), and what the host holds is never freed under it. A cycle that the host still holds when its engine is destroyed is not freed by anything, so empty the list before letting it go.
+`Engine::check(source)` looks a whole program through as [before a run](#check), without running it or loading its modules, and succeeds when there is nothing to report. `Engine::parse(source)` parses without running. On success its result holds the syntax tree and, if you ask, the token streams, and `Engine::dump(parsed)` prints what `cuffc --ast` prints. Lists, maps and objects are counted, and freed when their last holder lets go. Those that refer to each other in a cycle are found and freed by the engine while a program runs (`collectCycles()` does it at once), and what the host holds is never freed under it. A cycle that the host still holds when its engine is destroyed is not freed by anything, so empty the list before letting it go.
 
 An `Engine` cannot be copied, and it is not shared between threads: give each thread its own, and copy and let go of an engine's values on that thread only. Two engines that run at the same time on different threads share no value, so hand a text over as a `std::string`. A script's own calls take frames of the engine's bytecode machine and no native stack, so a script can recurse to the call depth limit even on a thread with a small stack, and a runaway recursion ends with the catchable `StackOverflow` ({{error.StackOverflow}}). The engine measures the stack it really runs on only for the work that does nest inside it, such as an object's `to_str` that shows another object, and ends that with the same error instead of overflowing. Two small pieces of state are shared by every engine in the process and are locked: the table of identifier names, and the random generator behind `DLC:random`, so `random_seed` in one engine changes the sequence that the others see.
 
@@ -445,6 +449,7 @@ A program in Python, Go, Rust or any other language does not need bindings. Star
 |---|---|
 | `--timeout <ms>` | Stop after this many milliseconds of run time (`0` is unlimited); one long call of a library function can overrun it, so limit the process too when the limit must be hard |
 | `--max-steps <n>` | Stop after this many loop passes plus function calls (`0` is unlimited) |
+| `--no-check` | Run without [looking for mistakes](#check) first |
 | `--no-network` | Switch `DLC:network` off |
 | `--no-filesystem` | Switch `DLC:filesystem` off |
 | `--allow-read <path>` | Let `DLC:filesystem` read this folder or file too, by its absolute path (may be repeated) |

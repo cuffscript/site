@@ -164,6 +164,16 @@ export interface Definitions {
     libraries: Set<string>;
 }
 
+/**
+ * Where the name stands in the declaration whose `func` is token `i`: `func area(` or, with a return type,
+ * `func number area(`. -1 when it is not (yet) a declaration.
+ */
+function declaredNameAt(tokens: readonly Token[], i: number): number {
+    if (!isWord(tokens[i], "func") || !isWord(tokens[i + 1])) return -1;
+    if (tokens[i + 2]?.text === "(") return i + 1;
+    return isWord(tokens[i + 2]) && tokens[i + 3]?.text === "(" ? i + 2 : -1;
+}
+
 /** The functions, classes and `use DLC:` lines of one file. A function that is indented after a class line is its method. */
 export function readDefinitions(text: string): Definitions {
     const tokens = tokenize(text);
@@ -184,13 +194,15 @@ export function readDefinitions(text: string): Definitions {
             current = null;
         }
         const name = tokens[i + 1];
+        const declared = declaredNameAt(tokens, i);
         if (isWord(t, "class") && isWord(name)) {
             const parent = isWord(tokens[i + 2], "extends") ? tokens[i + 3] : undefined;
             current = { name: name.text, parent: isWord(parent) ? parent.text : null, from: t.from, to: Infinity, methods: new Map() };
             classes.set(name.text, current);
-        } else if (isWord(t, "func") && isWord(name) && tokens[i + 2]?.text === "(") {
+        } else if (declared !== -1) {
+            const open = declared + 1;
             let depth = 0;
-            let end = i + 2;
+            let end = open;
             for (; end < tokens.length; end++) {
                 const kind = tokens[end]?.kind;
                 if (kind === "open") depth++;
@@ -198,8 +210,8 @@ export function readDefinitions(text: string): Definitions {
             }
             const close = tokens[end];
             if (!close) return;
-            const params = text.slice((tokens[i + 2] as Token).to, close.from).split("\n").map((line) => line.trim()).filter(Boolean).join(" ");
-            (current?.methods ?? functions).set(name.text, params);
+            const params = text.slice((tokens[open] as Token).to, close.from).split("\n").map((line) => line.trim()).filter(Boolean).join(" ");
+            (current?.methods ?? functions).set((tokens[declared] as Token).text, params);
         } else if (isWord(t, "DLC") && tokens[i + 1]?.text === ":" && isWord(tokens[i + 2])) {
             libraries.add((tokens[i + 2] as Token).text);
         }
@@ -294,7 +306,7 @@ export function callAt(tokens: readonly Token[], pos: number, keywords: Readonly
                 kind: t.text,
                 commas: 0,
                 call: isCall ? { name: name.text, from: name.from, receiver } : null,
-                declaration: isCall && isWord(before, "func"),
+                declaration: isCall && (declaredNameAt(tokens, i - 2) === i - 1 || declaredNameAt(tokens, i - 3) === i - 1),
             });
         }
     }
@@ -375,6 +387,8 @@ function declaredType(project: Project, language: Language, name: string, pos: n
         const t = tokens[i] as Token;
         if (t.from >= pos) break;
         const before = tokens[i - 1];
+        // `func Dog find(` declares a function, not a variable of the type Dog.
+        if (isWord(tokens[i - 2], "func")) continue;
         if (isWord(t, name) && isWord(before) && (language.types.has(before.text) || findClass(project, before.text))) type = before.text;
     }
     return type;

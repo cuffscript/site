@@ -103,6 +103,17 @@ test("a function of the program, with types and defaults, from any of its files"
     assert.equal(hint("greet(|)", code), 'greet(«str name», list xs = [1, 2], str end_ = "a,b")');
 });
 
+test("a function and a method that say what they return", () => {
+    const code = "func number area(number w, number h) do:\n    return w * h\nend\n";
+    assert.equal(hint(`${code}area(1, |)`), "area(number w, «number h»)");
+    assert.ok(names(`${code}|`).includes("area"));
+    for (const open of ["func number area(|)", "async func str load(|)", "func Dog find(|)"]) assert.equal(hint(open), null, open);
+    const kennel = "class Dog do:\n    func str speak(number times) do:\n    end\nend\nfunc Dog find(str name) do:\nend\n";
+    assert.equal(hint(`${kennel}find(|)`), "find(«str name»)");
+    assert.equal(hint(`${kennel}Dog d = find("a")\nd.speak(|)`), "speak(«number times»)");
+    assert.equal(hint(`${kennel}any find = 1\nfunc Dog find(str name) do:\nend\nfind.upper(|)`), "upper()");
+});
+
 const CLASSES = `class Animal do:
     func init(str name) do:
         self.name = name

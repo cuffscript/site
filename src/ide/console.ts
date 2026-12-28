@@ -83,6 +83,17 @@ export class ConsoleView {
         this.appendLine(text, "console-line-stderr", true);
     }
 
+    /**
+     * The report of a run that failed. When the check before a run finds several mistakes it holds one report for
+     * each, and all but the first start with "ERROR: ": each becomes a line of its own, with its own link.
+     */
+    report(text: string): void {
+        text.split(/\n\n(?=ERROR: \[E)/).forEach((one, i) => {
+            if (i > 0) this.stderr("");
+            this.stderr(one.replace(/^ERROR: /, ""));
+        });
+    }
+
     status(text: string): void {
         this.appendLine(text, "console-line-status");
     }

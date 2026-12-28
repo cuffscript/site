@@ -54,6 +54,44 @@ ERROR: [{{error.UnexpectedToken}}] Syntax Error at line 3, column 13
   hint: the block opened at line 2, column 1 has no matching 'end'
 ```
 
+### Mistakes found before the program runs {#check}
+
+Before a program runs, the engine looks it through and refuses one with a mistake that is certain: a name that nothing declares, a value of the wrong type, a call with the wrong number of arguments. The program has done nothing yet at that point, so a slip in its last function is found at once, and not when that function is first called. Such a report says `Check Error`, and all the mistakes are reported together:
+
+```cuff error=UndefinedVariable
+number total = 5
+print(totl)
+func area(number width, number height) do:
+    return width * height
+end
+area(3)
+```
+
+```text vars
+ERROR: [{{error.UndefinedVariable}}] Check Error at line 2, column 7
+  |
+2 | print(totl)
+  |       ^^^^ undefined variable 'totl'
+
+ERROR: [{{error.ArgumentCountMismatch}}] Check Error at line 6, column 1
+  |
+6 | area(3)
+  | ^^^^ area() expects 2 argument(s), got 1
+```
+
+The codes and messages are those that the run would have given. Only what fails **whenever it is run** is reported:
+
+- **A type that is not certain can be anything.** Nothing is said about an `any` variable, an item of a list, or the result of a function without a [return type](#return-types).
+- **Values are left to the run.** A division by zero, a position that a list does not have and `to_number("abc")` are errors of a value, and are raised when their line runs.
+- **What an `or_else` would catch is not reported.**
+- **Code counts even if it is never reached,** such as a mistake in a function that nothing calls.
+
+Nothing has run when the check finds a mistake, so no `or_else` can catch it. The exception is a module: it is checked when it is loaded, and a mistake in it is an error of the `use` statement. A program that loads modules at its top level is checked once the last of them is loaded, so what stands above that `use` has run by then.
+
+`cuffc --check` does the check and does not run the program. `cuffc --no-check` runs a program without it, and every error then comes when its line runs. [The check before a run](/reference/check/) lists everything it finds.
+
+### Errors in other files {#error-files}
+
 An error in code that came from another file ([Modules and libraries](#modules)) is drawn from **that file**, and the first line of the report names it, as in `Runtime Error in './lib/ratio.cuff' at line 3, column 17`. A module that cannot be parsed at all is reported at the `use` line that loaded it, followed by the module's own line and mark.
 
 ## Backtraces: the calls that led there {#backtraces}
@@ -125,16 +163,17 @@ The exact rules are:
 1. Whatever the statement did before the error stays done: changes to variables, output already printed and calls already made are not undone.
 2. If the failed statement was a declaration, its name is bound to `empty` before the handler runs, so the handler can assign it. The variable keeps its declared type, and an assignment is checked against it; if the handler does not assign it, it holds `empty`, the one case where a variable holds a value that its type does not accept.
 3. The handler runs in a scope of its own: a new name declared in it is local to the handler, and an existing name can still be assigned.
-4. An error raised **inside** the handler is not caught by the same `or_else`.
-5. `return` inside a handler returns from the enclosing function, and `stop` ends the enclosing loop.
-6. `or_else` guards the one statement it follows. To guard several statements, put them in a function and guard the call.
-7. It cannot catch an error of an `async` call that is not awaited, because the call has not run yet when that line finishes. Keep the `Task` and put `or_else` on the `await` instead ([Async functions and tasks](#async)).
+4. `or_else as` with a class of your own takes only the errors of that class ([below](#error-kinds)). Any other error goes on as if the `or_else` were not there.
+5. An error raised **inside** the handler is not caught by the same `or_else`.
+6. `return` inside a handler returns from the enclosing function, and `stop` ends the enclosing loop.
+7. `or_else` guards the one statement it follows. To guard several statements, put them in a function and guard the call.
+8. It cannot catch an error of an `async` call that is not awaited, because the call has not run yet when that line finishes. Keep the `Task` and put `or_else` on the `await` instead ([Async functions and tasks](#async)).
 
 Remember that not finding something is usually *not* an error. A failed `find` or `match` gives `empty`, so `or_else` does not run; test for it with `is empty`.
 
 ## Getting the error: or_else as {#error-objects}
 
-`or_else as Error err do: ... end` gives the handler the error as a value, in a variable that is declared right there with a type (`Error`, a class that extends `Error`, `object` or `any`). Every error that a handler can catch arrives as an object of the built-in class `Error`, with these fields:
+`or_else as Error err do: ... end` gives the handler the error as a value, in a variable that is declared right there with a type (`Error`, a class that extends `Error`, `object` or `any`). `Error`, `object` and `any` take every error; a class of your own takes only the errors of that class and its children. Every error that a handler can catch arrives as an object of the built-in class `Error`, with these fields:
 
 | Field | Type | Holds |
 |---|---|---|
@@ -161,10 +200,10 @@ print(n)
 class Account do:
     number balance = 0
     func withdraw(number amount) do:
-        if amount > balance do:
+        if amount > self.balance do:
             fail "insufficient funds"
         end
-        balance = balance - amount
+        self.balance = self.balance - amount
     end
 end
 func pay(Account a, number n) do:
@@ -179,7 +218,7 @@ end
 ```
 
 ```output
-Account.withdraw 4
+Account.withdraw 5
 pay 11
  14
 ```
@@ -209,7 +248,36 @@ end
 cannot divide by zero
 ```
 
-To tell kinds of errors apart, make a class that `extends Error` and test it with `isa`. There is no separate branch for each kind of error; one handler inspects the error and decides. A class of your own can carry extra fields, but it cannot declare a field that `Error` already has (`message`, `code`, `line`, `column`, `hint` or `backtrace`): that is an error ({{error.DuplicateMember}}).
+### Kinds of errors {#error-kinds}
+
+To tell kinds of errors apart, make a class that `extends Error`. The type in `or_else as` says which errors the handler is for, so a handler for one class leaves the others alone, and a mistake elsewhere is not taken for the error that was expected. An error that a handler does not take goes on unchanged to the next `or_else` around it, or ends the program with its own report.
+
+```cuff
+class NotFound extends Error do: end
+
+func str find_user(str id) do:
+    if id is "7" do:
+        return "Ann"
+    end
+    fail NotFound("no user " + id)
+end
+
+func str greeting(str id) do:
+    str name = "?"
+    name = find_user(id) or_else as NotFound e do:
+        return "nobody here"
+    end
+    return "hello " + name
+end
+
+print(greeting("7"), "/", greeting("8"))
+```
+
+```output
+hello Ann / nobody here
+```
+
+A statement has one handler. To treat several kinds in one place, catch `Error` and test with `isa`, or compare `code`. A class of your own can carry extra fields, but it cannot declare a field that `Error` already has (`message`, `code`, `line`, `column`, `hint` or `backtrace`): that is an error ({{error.DuplicateMember}}).
 
 ```cuff
 class ValidationError extends Error do:
@@ -243,6 +311,7 @@ bad age: age is negative
 When a program does something you did not expect, these steps find most causes:
 
 - **Print what you have.** `print(type_of(x), x)` settles most questions about a value. Many surprises are a value of another type than you think: a `number` and a `str` are never equal, and `"5" + 1` is an error.
+- **Give your functions types.** With the types of parameters and [return values](#return-types) written down, more mistakes are [found before the program runs](#check), and `cuffc --check` reports them without running anything.
 - **See how the program was read.** **View AST** in this IDE, or `cuffc --ast`, shows the tokens and the syntax tree without running anything, so you can see where a block really ends.
 - **Stop a runaway program.** In this IDE a run stops by itself after 8 seconds, and **Stop** ends it at once. With `cuffc`, `--max-steps 100000` or `--timeout 2000` turns an endless loop into an error with a report.
 - **Try a piece on its own.** Paste a function into a new tab, or into the `cuffsh` shell, which keeps what you declared, and call it with different arguments until it misbehaves.
@@ -264,6 +333,6 @@ An error code is made of a category and a number. The category tells you which s
 | `E7-xxx` | Program errors (raised with `fail` or `assert`) | Yes |
 | `E9-xxx` | Internal (engine bug) | No |
 
-If the program itself is wrong (a syntax error, say), the error cannot appear inside code that is already running, so `or_else` does not catch it. Only "correct code running into a bad situation", such as division by zero, a missing file or a bad value, can be recovered with `or_else`. `E6` happens only when the CLI's `--max-steps` or `--timeout` execution budget is exceeded (both are off by default); it is a sign that the program has gone out of control, so `or_else` is deliberately designed not to catch it.
+If the program itself is wrong (a syntax error, or a mistake that [the check](#check) finds), the error cannot appear inside code that is already running, so `or_else` does not catch it. Only "correct code running into a bad situation", such as division by zero, a missing file or a bad value, can be recovered with `or_else`. `E6` happens only when the CLI's `--max-steps` or `--timeout` execution budget is exceeded (both are off by default); it is a sign that the program has gone out of control, so `or_else` is deliberately designed not to catch it.
 
 {{engine:error-codes}}

@@ -242,7 +242,7 @@ function runProgram(mode: RunMode): void {
                     consoleView.status(`Run finished (${time}ms)`);
                 } else {
                     runStatus.textContent = `Error (${time}ms)`;
-                    consoleView.stderr(error);
+                    consoleView.report(error);
                     consoleView.status(`Run failed (${time}ms)`);
                 }
             },

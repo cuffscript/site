@@ -62,7 +62,7 @@ A method is a function declared in a class body, and it follows the rules of fun
 
 ### Making an object
 
-A class is used like a function: `Player("Ann")`. There is no `new`. Three things happen, in order: the object is allocated, the default of every field is worked out (from the oldest ancestor down to the class itself), and then the nearest method named **`init`** runs with the arguments of the call. `init` is the constructor. It is an ordinary method, and its parameters may have defaults. A class without an `init` takes no arguments. If `init` raises an error, no object is made.
+A class is used like a function: `Player("Ann")`. There is no `new`. Three things happen, in order: the object is allocated, the default of every field is worked out (from the oldest ancestor down to the class itself), and then the nearest method named **`init`** runs with the arguments of the call. `init` is the constructor. It is an ordinary method, and its parameters may have defaults, but it has no [return type](#return-types). A class without an `init` takes no arguments. If `init` raises an error, no object is made.
 
 ### Objects are shared, and `copy` makes a new one
 
