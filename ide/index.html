@@ -56,11 +56,15 @@
             <div class="side-pane">
                 <div id="pane-tabs-bar" class="pane-tabs">
                     <button type="button" class="pane-tab active" data-pane="output" aria-pressed="true">Output</button>
-                    <button type="button" class="pane-tab" data-pane="stdin" aria-pressed="false">Standard input (stdin)</button>
+                    <button type="button" class="pane-tab" data-pane="problems" aria-pressed="false">Problems<span id="problem-count" class="problem-count" hidden></span></button>
+                    <button type="button" class="pane-tab" data-pane="stdin" aria-pressed="false">Input (stdin)</button>
                     <a id="engine-version" class="engine-version" href="/changelog/" target="_blank" title="The CuffScript engine this IDE runs. Opens its changelog."></a>
                 </div>
                 <div id="pane-output" class="pane-body active">
                     <div id="console" class="console"></div>
+                </div>
+                <div id="pane-problems" class="pane-body">
+                    <div id="problems" class="problems"></div>
                 </div>
                 <div id="pane-stdin" class="pane-body">
                     <div class="stdin-panel">

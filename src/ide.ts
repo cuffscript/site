@@ -4,6 +4,7 @@ import "./styles/ide.css";
 import { icons } from "./ui/icons";
 import { EditorManager } from "./ide/editorManager";
 import { ConsoleView } from "./ide/console";
+import { ProblemList } from "./ide/problemList";
 import { TabBar } from "./ide/tabs";
 import { initResizeHandle } from "./ide/resizer";
 import { CuffEngine } from "./engine/engine";
@@ -61,6 +62,8 @@ const project: ProjectState = loadProject();
 const consoleView = new ConsoleView(consoleEl);
 const engine = new CuffEngine();
 const editor = new EditorManager(editorHost, (source) => engine.check(source));
+const problemList = new ProblemList(el("problems"), el("problem-count"), (problem) => editor.goTo(problem));
+editor.onProblems((problems) => problemList.show(problems));
 // Have the engine loaded by the time Run is pressed.
 CuffEngine.prewarm();
 
@@ -177,6 +180,7 @@ stdinInput.addEventListener("input", () => {
 const paneTabs = document.querySelectorAll<HTMLElement>(".pane-tab");
 const paneBodies: Record<string, HTMLElement> = {
     output: el("pane-output"),
+    problems: el("pane-problems"),
     stdin: el("pane-stdin"),
 };
 paneTabs.forEach((tab) => {
@@ -227,7 +231,7 @@ function runProgram(mode: RunMode): void {
             onStdinUnavailable: () => {
                 renderStdinDiagnostic(false);
                 consoleView.status(
-                    "Live input isn't available here, so the text in the Standard input tab was used instead.",
+                    "Live input isn't available here, so the text in the Input (stdin) tab was used instead.",
                 );
             },
             onDone: ({ success, error, exitStatus, elapsedMs }) => {

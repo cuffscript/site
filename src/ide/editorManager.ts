@@ -13,8 +13,8 @@ import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/sea
 import type { Extension, Text } from "@codemirror/state";
 import { writingHelp } from "../editor/assist";
 import { cuffLanguage } from "../editor/language";
-import { liveCheck } from "../editor/liveCheck";
-import type { Check } from "../editor/liveCheck";
+import { liveCheck, problemsIn } from "../editor/liveCheck";
+import type { Check, FoundProblem } from "../editor/liveCheck";
 import { selectableLineNumbers } from "../editor/gutterSelect";
 import { cuffSyntaxHighlighting } from "../editor/highlightStyle";
 import { cuffEditorTheme } from "../editor/theme";
@@ -45,6 +45,7 @@ export class EditorManager {
     private docs = new Map<string, EditorState>();
     private activePath = "";
     private onChangeCallback: ((path: string, content: string) => void) | null = null;
+    private onProblemsCallback: ((problems: FoundProblem[] | null) => void) | null = null;
 
     constructor(parent: HTMLElement, private check: Check) {
         this.view = new EditorView({ parent });
@@ -54,13 +55,24 @@ export class EditorManager {
         this.onChangeCallback = cb;
     }
 
+    /** What is wrong with the open file, each time that changes; null while it has not been checked yet. */
+    onProblems(cb: (problems: FoundProblem[] | null) => void): void {
+        this.onProblemsCallback = cb;
+    }
+
+    /** Selects the part of the open file that a problem is about, and shows it. */
+    goTo({ from, to }: FoundProblem): void {
+        this.view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true });
+        this.view.focus();
+    }
+
     private stateFor(path: string, content: string): EditorState {
         return EditorState.create({
             doc: content,
             extensions: [
                 ...baseExtensions,
                 writingHelp(() => this.otherDocs(path)),
-                liveCheck(this.check),
+                liveCheck(this.check, (state) => this.onProblemsCallback?.(problemsIn(state))),
                 EditorView.updateListener.of((update) => {
                     if (update.docChanged) this.onChangeCallback?.(path, update.state.doc.toString());
                 }),
@@ -89,6 +101,9 @@ export class EditorManager {
         if (this.activePath) this.docs.set(this.activePath, this.view.state);
         this.activePath = path;
         this.view.setState(nextState);
+        // What was found when the file was last open stands until the check that opening it starts is done.
+        const known = problemsIn(nextState);
+        this.onProblemsCallback?.(known.length > 0 ? known : null);
     }
 
     addFile(path: string, content = ""): void {
