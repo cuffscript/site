@@ -665,7 +665,7 @@ These functions read and write real local files and folders next to the script. 
 |---|---|
 | `file_exist(path)` | Whether the regular file exists (a folder gives `false`) |
 | `file_size(path)` | Its size in bytes, or `empty` on failure |
-| `file_read(path)` | Its text, or `empty` on failure |
+| `file_read(path)` | Its text, or `empty` on failure; a system file such as one in `/proc` or `/sys` is read whole |
 | `file_readlines(path)` | Its lines as a list, or `empty` on failure; Windows and Unix line endings give the same list |
 | `file_write(path, text)` | Overwrites the file or creates it; `true` on success, `false` otherwise |
 | `file_add(path, text)` | Appends text, creating the file if needed; `true` on success, `false` otherwise |

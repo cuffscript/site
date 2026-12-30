@@ -164,6 +164,29 @@ inline void registerExtraDLC(std::unordered_map<std::string, NativeFn> &reg)
     assert.deepEqual(meta.dlc.extra.functions, ["extra_thing", "extra_more"]);
 });
 
+test("reserved words are read from the list of a macro, as the engine has them since 7.0.1", () => {
+    const old = extractEngineMeta(fakeEngine(baseFiles()));
+    const files = baseFiles();
+    files["engine/common/Token.h"] = `
+#define CUFF_SIGNS(X) X(PLUS, "+") X(MINUS, "-")
+#define CUFF_RESERVED_WORDS(X)            \\
+    X(SET, "set") X(CHANGE, "change") X(IF, "if") X(ELSE, "else") X(LOOP, "loop") X(DO, "do") \\
+    X(END, "end") X(FUNCTION, "func") X(PURE, "pure")                                         \\
+    X(KW_TRUE, "true") X(KW_FALSE, "false") X(EMPTY, "empty")
+
+#define OTHER(X) X(NOT_A_WORD, "other")`;
+    files["engine/lexer/KeywordClassifier.h"] = `
+inline const std::unordered_map<std::string, TokenType> &keywordMap()
+{
+#define CUFF_WORD_ENTRY(name, text) {text, TokenType::name},
+    static const std::unordered_map<std::string, TokenType> m = {CUFF_RESERVED_WORDS(CUFF_WORD_ENTRY)};
+    return m;
+}`;
+    const meta = extractEngineMeta(fakeEngine(files));
+    assert.deepEqual(meta.keywords, old.keywords);
+    assert.deepEqual(meta.literals, old.literals);
+});
+
 test("functions registered through a table of name and function pointer are found", () => {
     const files = baseFiles();
     files["engine/dlc/ExtraDLC.h"] = `

@@ -20,7 +20,7 @@ ERROR: [{{error.DivisionByZero}}] Runtime Error at line 3, column 9
   |         ^ division by zero
 ```
 
-The tag in brackets, here {{error.DivisionByZero}}, identifies the error: `E`, then a category digit, a dash and a number. A program that ends with an error exits with a non-zero status. In this IDE the output panel shows the report in red and the run status changes to Error. Mistakes in the source itself (a stray character, a space before a colon, an unterminated text, a missing `end`, bad indentation) are found before the program runs; the engine reports them as a syntax error and the message says what is wrong.
+The tag in brackets, here {{error.DivisionByZero}}, identifies the error: `E`, then a category digit, a dash and a number. A program that ends with an error exits with a non-zero status. In this IDE the output panel shows the report in red and the run status changes to Error. Mistakes in the source itself (a stray character, a space before a colon, an unterminated text, a missing `end`, bad indentation) are found before the program runs; the engine reports them as a syntax error and the message says what is wrong. A character that only looks like a space, as text copied from a web page can have it, is named by its number: `Unexpected character U+00A0`.
 
 ### Where a mistake in the source is reported {#error-position}
 
@@ -130,7 +130,7 @@ Read it from the top: the division on line 2 failed, `divide` was called from li
 - After the first 30 calls only the last 10 are kept, and a line such as `... 961 more calls` says how many were left out between them.
 - An error at the top level has no backtrace, because no call led to it.
 - An error inside a task goes on from the `await` that received it ([Async functions and tasks](#async)).
-- An error raised again with `fail err` keeps the calls it first came out of, and goes on from the `fail`.
+- An error raised again with `fail err` is reported where it was raised first. It keeps the calls it first came out of, and goes on from the `fail`.
 
 ## Recovering with or_else {#or-else}
 
@@ -227,7 +227,7 @@ The last line is the top-level call: its `function` is empty, so only the line n
 
 ## Raising your own errors {#fail}
 
-`fail value` raises an error from your program. The value is an `Error` object, or a text, which becomes `Error(text)`. The error belongs to the category `E7` ("program errors"), reported as {{error.ProgramError}}, and it is caught like any error the engine raises. If nothing catches it, the program stops with a report. Inside a handler, `fail err` raises the same error again for a caller further out, and the error keeps its class on the way.
+`fail value` raises an error from your program. The value is an `Error` object, or a text, which becomes `Error(text)`. The error belongs to the category `E7` ("program errors"), reported as {{error.ProgramError}}, and it is caught like any error the engine raises. If nothing catches it, the program stops with a report. Inside a handler, `fail err` raises the same error again for a caller further out: the same object, with its class, its fields and the place where it was raised first. If the handler has changed its message, it is reported as a new error at the `fail`.
 
 ```cuff
 func divide(number a, number b) do:

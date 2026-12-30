@@ -123,15 +123,24 @@ function functionNames(rawBody) {
     return [...names];
 }
 
+/** [word, token name] of every reserved word: the rows of keywordMap(), or the X(NAME, "word") list that 7.0.1 makes them from. */
+function reservedWords(src) {
+    const kw = src.find(/keywordMap\s*\(\s*\)\s*\{/, "keywordMap()");
+    const body = braceBody(kw.text, kw.match.index);
+    const list = /\b(CUFF_\w+)\s*\(\s*CUFF_\w+\s*\)/.exec(body)?.[1];
+    if (!list) return [...body.matchAll(/\{\s*"([^"]+)"\s*,\s*TokenType::([A-Z_]+)\s*\}/g)].map((m) => [m[1], m[2]]);
+    // The macro goes on for as long as its lines end in a backslash.
+    const macro = src.find(new RegExp(`#define\\s+${list}\\(X\\)(?:[^\\n]*\\\\\\n)*[^\\n]*`), `the list ${list}`).match[0];
+    return [...macro.matchAll(/\bX\(\s*([A-Z_]+)\s*,\s*"([^"]+)"\s*\)/g)].map((m) => [m[2], m[1]]);
+}
+
 export function extractEngineMeta(engineDir) {
     const src = new EngineSource(engineDir);
 
     const pkgPath = path.join(engineDir, "npm", "package.json");
     const engineVersion = fs.existsSync(pkgPath) ? JSON.parse(readText(pkgPath)).version : "unknown";
 
-    const kw = src.find(/keywordMap\s*\(\s*\)\s*\{/, "keywordMap()");
-    const kwBody = braceBody(kw.text, kw.match.index);
-    const entries = [...kwBody.matchAll(/\{\s*"([^"]+)"\s*,\s*TokenType::([A-Z_]+)\s*\}/g)].map((m) => [m[1], m[2]]);
+    const entries = reservedWords(src);
     if (entries.length < 10) throw new Error("keyword map looks empty — the lexer layout may have changed");
     // 6.11.1 renamed the tokens TRUE and FALSE to KW_TRUE and KW_FALSE; both spellings are read.
     const isToken = (t, names) => names.includes(t.replace(/^KW_/, ""));

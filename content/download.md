@@ -42,7 +42,9 @@ Remove "CuffScript" from **Settings › Apps › Installed apps**. It takes out 
 
 ## macOS, Linux and building from source {#from-source}
 
-There is no installer for other systems yet. The engine is plain C++17 with no dependencies, so a compiler and `make` are all it takes:
+There is no installer for other systems yet. The [release]({{download.releaseUrl}}) has programs for Linux, which need the C library 2.38 and the C++ library of GCC 14 or later: Ubuntu 24.04, Debian 13 and Fedora 40 have them. The desktop IDE for Linux needs the C library 2.42, which Ubuntu 26.04 has.
+
+Anywhere else, build from source. The engine is plain C++17 with no dependencies, so a compiler and `make` are all it takes:
 
 ```vars
 git clone {{site.cloneUrl}}

@@ -210,7 +210,7 @@ The module runs every program with the engine's default options. There is no ste
 
 ## C++ {#embedding-cpp}
 
-The engine is a set of C++17 headers under `engine/`. There is nothing to build or link: include `engine/CuffEngine.h`, the one header a host needs, and compile with `-I` pointing at the repository's root, as C++17 or later (C++20 and C++23 work too). With Visual C++ that is `cl /EHsc /utf-8 /std:c++17 /I\path\to\cuffscript host.cpp`. Build with exceptions on (the default); the engine uses them internally and never lets one escape. The headers compile without warnings under `-Wall -Wextra`, and under `/W4` with Visual C++. Everything lives in the `cuff` namespace, and the class that runs programs is `cuff::Engine`. `cuff::kVersion` is the engine's version as text, and `kVersionMajor`, `kVersionMinor` and `kVersionPatch` are its parts as `constexpr` numbers, so a host can require a version at compile time (`static_assert(cuff::kVersionMinor >= 11)`).
+The engine is a set of C++17 headers under `engine/`. There is nothing to build or link: include `engine/CuffEngine.h`, the one header a host needs, and compile with `-I` pointing at the repository's root, as C++17 or later (C++20 and C++23 work too). With Visual C++ that is `cl /EHsc /utf-8 /std:c++17 /I\path\to\cuffscript host.cpp`. Build with exceptions and RTTI on (both are the default); the engine uses exceptions internally, tells its errors apart with `dynamic_cast`, and never lets an exception escape. The headers compile without warnings under `-Wall -Wextra`, and under `/W4` with Visual C++. Everything lives in the `cuff` namespace, and the class that runs programs is `cuff::Engine`. `cuff::kVersion` is the engine's version as text, and `kVersionMajor`, `kVersionMinor` and `kVersionPatch` are its parts as `constexpr` numbers, so a host can require a version at compile time (`static_assert(cuff::kVersionMinor >= 11)`).
 
 ```cpp
 // host.cpp
@@ -243,11 +243,11 @@ int main()
 ```
 
 ```bash
-g++ -std=c++17 -I/path/to/cuffscript -o host host.cpp
+g++ -std=c++17 -O2 -I/path/to/cuffscript -o host host.cpp
 ./host
 ```
 
-MinGW on Windows says "file too big" when it compiles the headers without optimization; add `-Wa,-mbig-obj` to the command, or `-O1`.
+With MinGW on Windows, add `-lws2_32` at the end, because the engine uses the Windows socket library. MinGW also says "file too big" when it compiles the headers without optimization (`-O0`); `-Wa,-mbig-obj` avoids that.
 
 ```text vars
 success: true

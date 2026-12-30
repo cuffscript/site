@@ -187,6 +187,7 @@ Put `pure` in front of `func` to promise that a function does not touch the outs
 - Reading, changing or bridging a global variable raises `PureFunctionGlobalAccess` ({{error.PureFunctionGlobalAccess}}).
 - Calling a user function that is not itself `pure` raises `PureFunctionImpureCall` ({{error.PureFunctionImpureCall}}). A pure function may call itself and other pure functions. The second rule is what keeps a pure function pure; otherwise it could reach a global by calling an ordinary helper.
 - A pure method of a class may read the fields of `self`, but changing a field raises `PureFunctionFieldWrite` ({{error.PureFunctionFieldWrite}}).
+- A pure function may raise errors, with `fail "text"` and with `fail Error("text")`, and may make an object of a class that has no `init`. An `init` that is not `pure` is refused like any other function that is not.
 
 ```cuff
 pure func double(number x) do:
