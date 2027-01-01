@@ -142,6 +142,25 @@ number total = 1
 number total = 2   note: declared twice; write total = 2 to assign
 ```
 
+**`+=`, `-=`, `*=` and `/=`** change what a variable holds: `total += price` is `total = total + price`, with the same types and the same errors. They work on a list item, a map entry and a field too ([places](#collections)). The value on the right is worked out as a whole first, so `x *= 1 + 1` doubles `x`. They are statements and give no value, and there is no `++`, `%=` or `**=`.
+
+### Several variables from one list {#unpacking}
+
+Names in brackets declare a variable for each item of a list:
+
+```cuff
+[str name, number age] = ["Ann", 25]
+constant [str HOST, number PORT] = ["localhost", 8080]
+age += 1
+print(name, age, HOST, PORT)
+```
+
+```output
+Ann 26 localhost 8080
+```
+
+Each name is a declaration like any other: it has a type, which is checked, and it must be new. The list must have exactly one item for each name ({{error.InvalidArgumentValue}} otherwise). To use only the first items of a longer list, take a slice: `[number a, number b] = row[1~2]`. This is also how a function gives back [several values](#returning), and `loop each` can take its elements apart [in the same way](#loops).
+
 ## Constants {#constants}
 
 A constant is declared with `constant [type] [name] = [value]`. Its name must be written entirely in capital letters, digits and underscores (`InvalidConstantName` ({{error.InvalidConstantName}}) otherwise), and assigning to it later is an error (`ConstantReassignment` ({{error.ConstantReassignment}})). The engine reports both [before the program runs](#check) wherever they are certain.

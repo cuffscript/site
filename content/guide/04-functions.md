@@ -92,6 +92,21 @@ print(nothing() is empty)
 true
 ```
 
+To give back several values, return a list, and take it apart with [names in brackets](#unpacking) where the function is called:
+
+```cuff
+func list divide(number a, number b) do:
+    return [(a - a % b) / b, a % b]
+end
+
+[number whole, number rest] = divide(17, 5)
+print(whole, rest)
+```
+
+```output
+3 2
+```
+
 ### Return types {#return-types}
 
 A function can say what it returns: the type stands before the name, as in every other declaration. Without a type, or with `any`, it may return every value.
@@ -145,7 +160,7 @@ number counter = 0
 
 func bump() do:
     global counter
-    counter = counter + 1
+    counter += 1
 end
 
 bump()
@@ -211,7 +226,7 @@ number shared_state = 0
 
 func bump() do:
     global shared_state
-    shared_state = shared_state + 1
+    shared_state += 1
 end
 
 pure func broken() do:

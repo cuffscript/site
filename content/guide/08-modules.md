@@ -374,8 +374,8 @@ A list of lists is sorted by a position, counted as an index is: from 1, or from
 use DLC:list, DLC:map
 
 map votes = {"tea": 4, "milk": 1, "juice": 7}
-loop each list entry in map_entries(votes).sort_by(2).reverse() do:
-    print(entry[1], entry[2])
+loop each [str drink, number count] in map_entries(votes).sort_by(2).reverse() do:
+    print(drink, count)
 end
 ```
 
@@ -402,8 +402,8 @@ use DLC:map
 map profile = {"name": "Bob", "level": 12}
 print(map_keys(profile), map_values(profile), map_has_key(profile, "level"))
 
-loop each list entry in map_entries(profile) do:
-    print(f"{entry[1]} = {entry[2]}")
+loop each [str key, any value] in profile do:
+    print(f"{key} = {value}")
 end
 
 map defaults = {"volume": 50, "difficulty": "normal"}

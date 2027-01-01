@@ -105,7 +105,7 @@ end
 func average(list xs) do:
     number total = 0
     loop each number x in xs do:
-        total = total + x
+        total += x
     end
     return divide(total, length(xs))
 end
@@ -203,7 +203,7 @@ class Account do:
         if amount > self.balance do:
             fail "insufficient funds"
         end
-        self.balance = self.balance - amount
+        self.balance -= amount
     end
 end
 func pay(Account a, number n) do:

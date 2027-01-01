@@ -138,6 +138,7 @@ test("classes: making an object, inherited methods, self and super", () => {
     assert.equal(hint(`${CLASSES}Dog(|)`), "Dog(«str name»)");
     assert.equal(hint(`${CLASSES}Cat(|)`), "Cat()");
     assert.equal(hint(`${CLASSES}Dog d = Dog("a")\nd.speak(|)`), "speak(«number times»)");
+    assert.equal(hint(`${CLASSES}[number n, Dog d] = [1, Dog("a")]\nd.speak(|)`), "speak(«number times»)");
     assert.equal(hint(CLASSES.replace("self.speak(1)", "self.speak(|)")), "speak(«number times»)");
     assert.equal(hint(CLASSES.replace("self.speak(1)", "super.init(|)")), "init(«str name»)");
     assert.equal(hint(`${CLASSES}after(|)`), "after(«number z»)");

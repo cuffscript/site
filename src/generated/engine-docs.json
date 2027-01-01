@@ -601,7 +601,7 @@
       "meaning": "An argument of the right type but a value the function or operator does not accept.",
       "reserved": false,
       "catchable": true,
-      "detail": "The argument has the right type, but a value the function cannot use: text that is not a number, a negative square root, an empty list where the function needs one element, and so on. A `loop repeat` with a step of `0` is one too. An operator raises it when its result is [too large for a number](language.md#42-arithmetic). The message says which. Check the value first, or recover with `or_else`.",
+      "detail": "The argument has the right type, but a value the function cannot use: text that is not a number, a negative square root, an empty list where the function needs one element, and so on. A `loop repeat` with a step of `0` is one too, and so is a list that has more or fewer items than there are [names in brackets](language.md#34-several-variables-from-one-list). An operator raises it when its result is [too large for a number](language.md#42-arithmetic). The message says which. Check the value first, or recover with `or_else`.",
       "example": "print(to_number(\"abc\"))",
       "report": "[E4-025] Runtime Error at line 1, column 7\n  |\n1 | print(to_number(\"abc\"))\n  |       ^^^^^^^^^ to_number() could not parse \"abc\" as a number"
     },
@@ -778,8 +778,8 @@
       "reserved": false,
       "catchable": true,
       "detail": "A `pure` function or method changed a field. A pure method may read fields but not write them; remove `pure`, or return the new value instead.",
-      "example": "class Counter do:\n    number n = 0\n\n    pure func bump() do:\n        self.n = self.n + 1\n    end\nend\nCounter().bump()",
-      "report": "[E4-041] Check Error at line 5, column 9\n  |\n5 |         self.n = self.n + 1\n  |         ^^^^ a pure function cannot change a field\n\n  hint: remove the 'pure' keyword to allow this"
+      "example": "class Counter do:\n    number n = 0\n\n    pure func bump() do:\n        self.n += 1\n    end\nend\nCounter().bump()",
+      "report": "[E4-041] Check Error at line 5, column 9\n  |\n5 |         self.n += 1\n  |         ^^^^ a pure function cannot change a field\n\n  hint: remove the 'pure' keyword to allow this"
     },
     {
       "code": "E4-042",
@@ -965,7 +965,7 @@
       "reserved": false,
       "catchable": true,
       "detail": "An [`assert`](builtins.md#arguments-exit-and-assert) found its condition false. The message is the one the program gave `assert`, or \"assertion failed\" when it gave none. It is an ordinary error: `or_else` catches it.",
-      "example": "func average(list xs) do:\n    assert(length(xs) > 0, \"average() of no numbers\")\n    number sum = 0\n    loop each number x in xs do:\n        sum = sum + x\n    end\n    return sum / length(xs)\nend\nprint(average([]))",
+      "example": "func average(list xs) do:\n    assert(length(xs) > 0, \"average() of no numbers\")\n    number sum = 0\n    loop each number x in xs do:\n        sum += x\n    end\n    return sum / length(xs)\nend\nprint(average([]))",
       "report": "[E7-002] Program Error at line 2, column 5\n  |\n2 |     assert(length(xs) > 0, \"average() of no numbers\")\n  |     ^^^^^^ average() of no numbers\n\n  in average, called from:\n    line 9: print(average([]))"
     },
     {

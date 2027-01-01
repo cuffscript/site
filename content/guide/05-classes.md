@@ -19,8 +19,8 @@ class Player do:
     end
 
     func walk(number distance) do:
-        self.x = self.x + distance
-        self.steps = self.steps + 1
+        self.x += distance
+        self.steps += 1
     end
 
     func report() do:
@@ -119,7 +119,7 @@ class Account do:
     private number balance = 0
 
     func deposit(number amount) do:
-        self.balance = self.balance + amount
+        self.balance += amount
     end
 
     func report() do:
@@ -233,7 +233,7 @@ class Robot do:
     number y = 0
 
     func move(number steps) do:
-        self.y = self.y + steps
+        self.y += steps
     end
 
     func status() do:
@@ -247,7 +247,7 @@ with rover do:
     move(3)
     move(2)
     print(status())
-    y = y + 10
+    y += 10
     print(.y)
 end
 ```

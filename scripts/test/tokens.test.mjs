@@ -61,6 +61,12 @@ test("as and by are words of the language only in their places", () => {
     assert.deepEqual(styled("loop repeat number i = by ~ by by by do:", "variableName"), ["i", "by", "by", "by"]);
 });
 
+test("a sign that changes a place is one piece", () => {
+    assert.deepEqual(styled("a += 1", "operator"), ["+="]);
+    assert.deepEqual(styled("self.b[1] -= -2 * 3", "operator"), ["-=", "-", "*"]);
+    assert.deepEqual(styled("[number c, str d] = f(1)", "typeName"), ["number", "str"]);
+});
+
 test("numbers, members and paths", () => {
     assert.deepEqual(styled("1e6 + 2.5E-3 + 42", "number"), ["1e6", "2.5E-3", "42"]);
     assert.deepEqual(styled("m.end = 1 end", "keyword"), ["end"]);

@@ -188,6 +188,7 @@ export function nextPiece(line: string, pos: number, scan: Scan, words: Words): 
     }
 
     if (line.startsWith(">=", pos) || line.startsWith("<=", pos)) return piece(pos + 2, "operator");
+    if (/^[-+*/]=/.test(line.slice(pos, pos + 2))) return piece(pos + 2, "operator");
     if (words.operators.has(ch)) return piece(pos + 1, "operator");
     if ("()[]{}".includes(ch)) return piece(pos + 1, "bracket");
     return piece(pos + 1, ",:.".includes(ch) ? "punctuation" : null);

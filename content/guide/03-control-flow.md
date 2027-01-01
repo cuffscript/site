@@ -80,7 +80,7 @@ end
 ```cuff
 number n = 1
 loop while n < 20 do:
-    n = n * 3
+    n *= 3
 end
 print(n)
 ```
@@ -136,6 +136,26 @@ print(i, squared)
 3 9
 ```
 
+**Names in brackets** in a `loop each` take every element apart, as they do in [a declaration](#unpacking). Each element must be a list with one item for each name. Over a map, two names give the key and its value, as they were when the loop began:
+
+```cuff
+loop each [str name, number score] in [["Ann", 90], ["Bob", 72]] do:
+    print(name, score)
+end
+
+map stock = {"tea": 3, "milk": 0}
+loop each [str item, number count] in stock do:
+    print(item, count)
+end
+```
+
+```output
+Ann 90
+Bob 72
+tea 3
+milk 0
+```
+
 ## Printing and reading input {#print-input}
 
 `print(a, b, ...)` writes its arguments separated by single spaces and ends the line. A text is written as it is, and any other value in its display form ([Text and f-strings](#text)). `print()` with no arguments writes an empty line, and an empty text argument still takes its place between the spaces.
@@ -178,6 +198,7 @@ Collections are changed with three statements instead of methods: an assignment,
 | Statement | What it does |
 |---|---|
 | `[place] = [value]` | Replaces what the place holds. For a list item that is the element at that position, for a map it sets or creates the key, and for a field it sets the field. A variable and a field keep their declared type. |
+| `[place] += [value]` | Replaces what the place holds with `[place] + ([value])`. `-=`, `*=` and `/=` do the same with their operators. What they change must exist, so a map needs the key already. |
 | `add [value] to [place]` | Appends the value to the end of the list that the place holds. |
 | `remove at [position] from [place]` | Removes the element at that position of the list. |
 | `remove [value] from [place]` | Removes the first element equal to the value, whatever its type (`ElementNotFound` ({{error.ElementNotFound}}) when there is none). From a map it deletes the key, and a key that is missing is ignored. |
@@ -207,6 +228,20 @@ print(profile)
 ["magic staff"]
 {"name": "Bob", "level": 50}
 {"name": "Bob"}
+```
+
+**`+=` on a list makes a new list.** `xs += [4]` is `xs = xs + [4]`, so another name that refers to the old list keeps it. `add 4 to xs` changes the list itself, for every name:
+
+```cuff
+list first = [1]
+list second = first
+first += [2]
+add 3 to second
+print(first, second)
+```
+
+```output
+[1, 2] [1, 3]
 ```
 
 **Position or value.** `remove at [position]` takes a position, and `remove [value]` takes a value of any type, so removing the number `20` from `[10, 20, 30]` and removing the second element are two different statements.
