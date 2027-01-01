@@ -48,6 +48,15 @@ const PATH = /\S+/y;
 const PATTERN_FLAGS = /[im]+(?![A-Za-z0-9_])/y;
 const BLANK = /\s*$/y;
 
+/** `as` after `or_else` and `by` after the range of a `loop repeat`: no reserved words, but words of the language in those places. */
+function isWordOfPlace(word: string, before: string): boolean {
+    if (word === "as") return /\bor_else$/.test(before.trimEnd());
+    if (word !== "by" || !/^\s*loop\s+repeat\b/.test(before)) return false;
+    const tilde = before.indexOf("~");
+    const range = tilde === -1 ? "" : before.slice(tilde + 1).trim();
+    return /[\w)\]]$/.test(range) && !/[\w)\]]\s+by\b/.test(range);
+}
+
 export interface Piece {
     to: number;
     style: Style | null;
@@ -172,7 +181,7 @@ export function nextPiece(line: string, pos: number, scan: Scan, words: Words): 
         }
         if (word === "use") scan.use = true;
         if (word === "from" && scan.use) scan.path = true;
-        if (words.keywords.has(word)) return piece(to, "keyword");
+        if (words.keywords.has(word) || isWordOfPlace(word, line.slice(0, pos))) return piece(to, "keyword");
         if (words.types.has(word)) return piece(to, "typeName");
         if (words.literals.has(word)) return piece(to, "atom");
         return piece(to, word.length > 1 && words.constantName.test(word) ? "className" : "variableName");

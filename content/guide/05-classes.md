@@ -48,7 +48,7 @@ A class is declared with `class Name do: ... end`. Its body holds field declarat
 
 ### Fields
 
-A field is declared like a variable: `[private] [constant] [type] [name] = [value]`. The default value is worked out again for every object, so each object gets its own list or map. The default can call functions and make objects, but it can use neither `self` nor any variable: give a field that depends on one its value in `init`. The set of fields is fixed: reading or writing a field that the class does not have raises `UnknownMember` ({{error.UnknownMember}}), and the message lists the fields it does have, which catches a misspelt name. A field keeps its declared type, and every store into it is checked, not only the default. A `constant` field is written in capitals, can be set while `init` runs, and cannot be changed afterwards.
+A field is declared like a variable: `[private] [constant] [type] [name] = [value]`. The default value is worked out again for every object, so each object gets its own list or map. The default can call functions and make objects, but it can use neither `self` nor any variable: give a field that depends on one its value in `init`. The set of fields is fixed: reading or writing a field that the class does not have raises `UnknownMember` ({{error.UnknownMember}}), and the message lists the fields it does have, which catches a misspelt name. A field keeps its declared type, and every store into it is checked, not only the default. A `constant` field is written in capitals. While `init` runs, it can be set and what it holds can be built up; afterwards the field and its whole value are read-only, like any [constant](#constants).
 
 A field is read and written with a dot, as in `player.name` and `player.x = 5`. Fields are places like any other, so `add item to self.items` and `self.grid[2][3] = 0` work on what a field holds.
 
@@ -58,6 +58,7 @@ A method is a function declared in a class body, and it follows the rules of fun
 
 - The object that the method was called on is **`self`**. A field is always written `self.name`; a bare `name` in a method is a variable of the method.
 - A method is called with a dot and parentheses: `player.walk(3)`. A method is not a value, so `player.walk` without parentheses raises `MethodNotCalled` ({{error.MethodNotCalled}}), and so does calling a field.
+- A method that changes a field is an error on an object that belongs to a [constant](#constants) ({{error.ConstantReassignment}}). Methods that only read work as on any object.
 - A method can be `async` or `pure`. An `async` method called without `await` starts a task that keeps the object it was called on, and `await object.method()` runs it now.
 
 ### Making an object

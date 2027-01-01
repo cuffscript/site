@@ -10,7 +10,7 @@ These functions are always available. No `use` is needed.
 | <a id="to_number"></a>`to_number(x)` | A number is returned as it is, a boolean becomes `1` or `0`, and a string is read as plain decimal text (`E4-025` if it is not one). Any other type is `E4-005`. The accepted text is listed on the [`DLC:convert`](/reference/dlc/convert/#what-to_number-accepts) page. |
 | <a id="to_str"></a>`to_str(x)` | The display form of any value: the text `print` would write. |
 | <a id="to_boolean"></a>`to_boolean(x)` | The truthiness of any value: `false`, `0`, `empty` and an empty string, list or map are false; everything else is true. |
-| <a id="copy"></a>`copy(x)` | A new list, map or object with the same elements or fields. The copy is shallow: a list or object inside it is shared with the original. Any other value is `E4-005`. |
+| <a id="copy"></a>`copy(x)` | A new list, map or object with the same elements or fields. The copy is shallow: a list or object inside it is shared with the original. What belongs to a [constant](/reference/language/#33-constants) is the exception: it is copied as well, at any depth, so that everything in the copy can be changed. Any other value is `E4-005`. |
 | <a id="length"></a>`length(x)` | The size of a string, list or map. See [below](#length-contains-and-index_of). |
 | <a id="contains"></a>`contains(x, v)` | Whether a string, list or map holds `v`. See [below](#length-contains-and-index_of). |
 | <a id="index_of"></a>`index_of(x, v)` | The position of the first `v` in a string or list, or `empty`. See [below](#length-contains-and-index_of). |

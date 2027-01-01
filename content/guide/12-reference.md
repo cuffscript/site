@@ -12,12 +12,12 @@ summary: Common mistakes, known limitations, related links
 | `if x is 5 do :` | A space before a colon is a syntax error. | Attach the colon to the word before it, as in `do:`. |
 | `x == 5` or `x != 5` | CuffScript has no `==` or `!=`. | Write `x is 5` and `x is not 5`. |
 | `constant number retries = 3` | The constant name isn't all upper case. | Write it in capitals, like `RETRIES`. |
-| Assigning to a constant | A constant can't be changed after it is declared. | If the value needs to change, declare it without `constant`. |
+| Assigning to a constant | A constant can't be changed after it is declared, and neither can anything it holds. | If the value needs to change, declare it without `constant`, or change a copy made with `copy(...)`. |
 | Reading or assigning a global variable directly inside a function | A function sees only its own local variables. | Connect it first with `global name`. ([Scope and global](#scope)) |
 | `code is "[num]4"` to test a pattern | `is` only compares values, so this compares with that exact text and is false. | Use `code matches p"[num]4"`. To check only part of a text, use `find(text, p"...")`. |
 | Expecting `or_else` to run when `find` finds nothing | A failed `find` or `match` is not an error; it gives `empty`. | Test the result with `is empty`. |
 | `remove 2 from items` to delete the second element | `remove` takes a **value**, so this removes the first element that equals `2` (an error when there is none). | Use `remove at 2 from items` to remove by position. |
-| `loop repeat number i = 1 ~ length(items)` over a list that may be empty | A range is never empty, so it still runs twice. | Use `loop each any item in items do:`. |
+| `loop repeat number i = 1 ~ length(items)` over a list that may be empty | A range without a step is never empty, so it counts down from 1 to 0 and runs twice. | Use `loop each any item in items do:`, or give the range a step: `1 ~ length(items) by 1`. |
 | `0.1 + 0.2 is 0.3` | Decimal fractions are not exact. | Round both sides first with `math_round`. |
 | Expecting `2.50` from `math_round(2.5, 2)` | A number does not keep zeros at its end. | `math_to_fixed(2.5, 2)` gives the text `2.50`. |
 | Expecting the lines above a mistake to run first | A mistake that is certain is found before the program starts, wherever it stands, and the report says `Check Error`. | Correct the line. `cuffc --no-check` runs the program as far as it goes. ([The check](#check)) |

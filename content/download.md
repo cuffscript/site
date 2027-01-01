@@ -19,7 +19,7 @@ Two options are on by default, and the page that lists them lets you switch eith
 - **Add to `PATH`.** `cuffc`, `cuffsh` and `cufffmt` then work from any folder in a terminal opened after the install.
 - **Open `.cuff` files in the IDE.** If you already chose another program for `.cuff` files in Windows' "Open with", your choice wins.
 
-The Start menu gets a "CuffScript" folder with the IDE, the shell, the examples, a link to this site and the uninstaller. Installed for every user, the examples are under `Program Files`, where a program cannot write: copy `15_files.cuff` and `20_bmp_image.cuff`, which write a file beside themselves, to a folder of your own to run them.
+The Start menu gets a "CuffScript" folder with the IDE, the shell, the examples, a link to this site and the uninstaller. Installed for every user, the examples are under `Program Files`, where a program cannot write: copy `15_files.cuff`, `20_bmp_image.cuff` and `21_landscape.cuff`, which write a file beside themselves, to a folder of your own to run them.
 
 ## After installing {#after-installing}
 

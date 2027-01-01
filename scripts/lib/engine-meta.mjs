@@ -113,6 +113,8 @@ function functionNames(rawBody) {
     const names = new Set([...body.matchAll(/reg\["([A-Za-z_]\w*)"\]\s*=/g)].map((m) => m[1]));
     // DLC:hardware and the bit functions of DLC:math register from a table of {"name", function} pairs (a library function is always library_verb)
     for (const m of body.matchAll(/\{\s*"([A-Za-z][A-Za-z0-9]*_\w+)"\s*,\s*&?[A-Za-z_][\w:]*\s*\}/g)) names.add(m[1]);
+    // the formulas of DLC:math, since 8.0.0: rows of {"name", {[](const double *a) { ... }, count}, "problem"}
+    for (const m of body.matchAll(/\{\s*"([A-Za-z][A-Za-z0-9]*_\w+)"\s*,\s*\{\s*\[/g)) names.add(m[1]);
     for (const lm of body.matchAll(/auto\s+(\w+)\s*=\s*\[[^\]]*\]\s*\(/g)) {
         const helper = lm[1];
         const lambdaBody = braceBody(body, lm.index + lm[0].length);
@@ -205,8 +207,11 @@ function runCuffc(cuffc, script) {
  * any side effect, so this is safe even for file_* / network_*; an "undefined
  * function" error (E4002) is the only verdict that means "does not exist".
  * Returns a list of human-readable problems (empty = metadata matches the binary).
+ *
+ * With `previous`, the metadata of the last sync, a function that is no longer found in the source
+ * but still exists in the binary is a problem too: it is registered in a way this file cannot read.
  */
-export function verifyAgainstBinary(meta, cuffc) {
+export function verifyAgainstBinary(meta, cuffc, previous = null) {
     const problems = [];
     const tagOf = (name) => meta.errorCodes.find((e) => e.name === name)?.code;
     const undefinedFn = tagOf("UndefinedFunction");
@@ -222,6 +227,13 @@ export function verifyAgainstBinary(meta, cuffc) {
         for (const fn of info.functions) {
             const r = runCuffc(cuffc, `use DLC:${name}\n${fn}()\n`);
             if (findErrorTag(r.stderr) === undefinedFn) problems.push(`${name}: ${fn}() is not a function in the binary (undefined function)`);
+        }
+    }
+    for (const [name, info] of Object.entries(previous?.dlc ?? {})) {
+        if (!meta.dlc[name]) continue;
+        for (const fn of info.functions.filter((f) => !meta.dlc[name].functions.includes(f))) {
+            const tag = findErrorTag(runCuffc(cuffc, `use DLC:${name}\n${fn}()\n`).stderr);
+            if (tag !== undefinedFn) problems.push(`${name}: ${fn}() is in the binary, but was not found in the source (functionNames() cannot read how it is registered)`);
         }
     }
     for (const fn of meta.coreBuiltins) {

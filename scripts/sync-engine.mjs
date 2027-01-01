@@ -77,7 +77,7 @@ try {
 }
 
 if (cuffc) {
-    const problems = verifyAgainstBinary(meta, path.resolve(cuffc));
+    const problems = verifyAgainstBinary(meta, path.resolve(cuffc), fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, "utf8")) : null);
     if (problems.length) {
         console.error("The extracted metadata disagrees with the real cuffc binary:");
         for (const p of problems) console.error(`  - ${p}`);

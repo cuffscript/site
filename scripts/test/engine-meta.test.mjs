@@ -199,6 +199,21 @@ inline void registerExtraDLC(std::unordered_map<std::string, NativeFn> &reg)
     assert.deepEqual(meta.dlc.extra.functions, ["extra_one", "extra_two"]);
 });
 
+test("functions registered through a table of formulas are found, as DLC:math has them since 8.0.0", () => {
+    const files = baseFiles();
+    files["engine/dlc/ExtraDLC.h"] = `
+inline void registerExtraDLC(NativeTable &reg)
+{
+    static const struct { const char *name; NativeFn::OfNumbers formula; const char *problem; } formulas[] = {
+        {"extra_floor", {[](const double *a) { return std::floor(a[0]); }, 1}, ""},
+        {"extra_root", {[](const double *a) { return a[0] < 0 ? kNone : std::sqrt(a[0]); }, 1}, "cannot take the root"},
+        {"extra_pi", {[](const double *) { return 3.14; }, 0}, ""},
+    };
+}`;
+    const meta = extractEngineMeta(fakeEngine(files));
+    assert.deepEqual(meta.dlc.extra.functions, ["extra_floor", "extra_root", "extra_pi"]);
+});
+
 test("always-available functions include the DLC that the core registers itself (convert)", () => {
     const meta = extractEngineMeta(fakeEngine(baseFiles()));
     assert.deepEqual(meta.coreBuiltins.sort(), ["print", "to_str", "type_of"]);

@@ -54,6 +54,13 @@ test("format strings: the expressions are code", () => {
     assert.deepEqual(styled('f"a\nb {1 +\n2} c"\nif', "keyword"), ["if"]);
 });
 
+test("as and by are words of the language only in their places", () => {
+    assert.deepEqual(styled("f() or_else as Error as do:", "keyword"), ["or_else", "as", "do"]);
+    assert.deepEqual(styled("number as = by", "keyword"), []);
+    assert.deepEqual(styled("loop repeat number i = 1 ~ length(x) by -3 do:", "keyword"), ["loop", "repeat", "by", "do"]);
+    assert.deepEqual(styled("loop repeat number i = by ~ by by by do:", "variableName"), ["i", "by", "by", "by"]);
+});
+
 test("numbers, members and paths", () => {
     assert.deepEqual(styled("1e6 + 2.5E-3 + 42", "number"), ["1e6", "2.5E-3", "42"]);
     assert.deepEqual(styled("m.end = 1 end", "keyword"), ["end"]);

@@ -27,7 +27,7 @@ Good
 
 CuffScript has three loops. Each one repeats its body, and each ends with `end`.
 
-**`loop repeat`** counts through a range of whole numbers: `loop repeat number i = 1 ~ 10 do:` declares the loop variable `i` (its type must accept numbers, so `number` or `any`) and runs the body once for each whole number from `1` to `10`, with `i` holding the current number. Both ends are included, they are worked out once before the first pass, and they must be whole numbers. If the start is larger than the end, the loop counts down. A range is never empty: `1 ~ 1` runs once, and `1 ~ 0` runs **twice**, with `i` equal to `1` and then `0`, because it counts down.
+**`loop repeat`** counts through a range of whole numbers: `loop repeat number i = 1 ~ 10 do:` declares the loop variable `i` (its type must accept numbers, so `number` or `any`) and runs the body once for each whole number from `1` to `10`, with `i` holding the current number. Both ends are included, they are worked out once before the first pass, and they must be whole numbers. If the start is larger than the end, the loop counts down. Such a range is never empty: `1 ~ 1` runs once, and `1 ~ 0` runs **twice**, with `i` equal to `1` and then `0`, because it counts down.
 
 ```cuff
 loop repeat number i = 1 ~ 3 do:
@@ -52,6 +52,27 @@ end
 1
 1
 0
+```
+
+**`by`** after the range gives it a step, and says which way to count: up when the step is positive, down when it is negative. `1 ~ 10 by 3` is 1, 4, 7 and 10, and `10 ~ 1 by -4` is 10, 6 and 2; the steps may pass over the end. The step is a whole number other than `0`. A range with a step **can** be empty, and the body then does not run, so `1 ~ length(items) by 1` is the way to count the positions of a list that may have none:
+
+```cuff
+loop repeat number minute = 0 ~ 60 by 15 do:
+    print(minute)
+end
+
+list items = []
+loop repeat number i = 1 ~ length(items) by 1 do:
+    print("never printed", items[i])
+end
+```
+
+```output
+0
+15
+30
+45
+60
 ```
 
 **`loop while`** tests its condition before every pass and stops as soon as it is false. Make sure something in the body eventually changes the condition, or the loop never ends.
@@ -218,7 +239,7 @@ print(grid)
 [[1, 2, 5], [30, 4]]
 ```
 
-**Sharing and copying.** Lists, maps and objects are shared when you assign them, so a change made through one name shows through the other. `copy(x)` (also written `x.copy()`) makes a separate copy. The copy is shallow: a list or object stored inside it is still shared with the original.
+**Sharing and copying.** Lists, maps and objects are shared when you assign them, so a change made through one name shows through the other. `copy(x)` (also written `x.copy()`) makes a separate copy. The copy is shallow: a list or object stored inside it is still shared with the original. What belongs to a [constant](#constants) is the exception: it is copied as well, so that everything in the copy can be changed.
 
 ```cuff
 list a = [1, 2, 3]

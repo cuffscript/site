@@ -140,7 +140,7 @@ The listing it produces (shortened to what matters here):
      2  LoadK       r3 80
      3  NewList     r0 r1 3
      4  Call        r0 1  ; total
-     5  ChkDecl     r0  must be number
+     5  ChkDecl     r0 -  must be number
      6  DeclG       g0 r0 [number]  takes
      7  RetNil
 == function total, line 1: 8 registers, 2 parameters ==

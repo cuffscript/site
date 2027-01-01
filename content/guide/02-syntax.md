@@ -46,7 +46,7 @@ ten
 
 A name (of a variable, a function, a parameter, a class or a field) starts with a letter or `_` and continues with letters, digits and `_`. Letters are ASCII only, and names are case-sensitive, so `score` and `Score` are different names. A class name must start with a capital letter. Variables and functions live in separate name spaces, so a variable and a function may have the same name.
 
-{{engine.keywordCount}} words are reserved: {{engine.keywords}}. They have a meaning in the language, and none of them can be used as the name of a variable, a function, a parameter, a field or a loop variable; the engine reports it with a hint. The words `as` (after `or_else`) and `init` (the constructor method of a class) are not reserved; they mean something only in their own place. `set` and `change` are not keywords either, so they are ordinary names.
+{{engine.keywordCount}} words are reserved: {{engine.keywords}}. They have a meaning in the language, and none of them can be used as the name of a variable, a function, a parameter, a field or a loop variable; the engine reports it with a hint. The words `as` (after `or_else`), `by` (after the range of a `loop repeat`) and `init` (the constructor method of a class) are not reserved; they mean something only in their own place. `set` and `change` are not keywords either, so they are ordinary names.
 
 Type names are not reserved either. A type name is read as a type only where a type may stand, which is at the start of a declaration, before a parameter name, in a field declaration, in `loop repeat` and `loop each`, and after `or_else as`. Everywhere else it is an ordinary name, so `list list = [1, 2]` declares a list that is called `list`. The same goes for the names of built-in functions such as `find` or `count`: a variable may be called `count`, and a function that you declare with the name of a built-in replaces it.
 
@@ -144,7 +144,7 @@ number total = 2   note: declared twice; write total = 2 to assign
 
 ## Constants {#constants}
 
-A constant is declared with `constant [type] [name] = [value]`. Its name must be written entirely in capital letters, digits and underscores (`InvalidConstantName` ({{error.InvalidConstantName}}) otherwise), and assigning to it later is an error (`ConstantReassignment` ({{error.ConstantReassignment}})). These checks happen when the statement runs.
+A constant is declared with `constant [type] [name] = [value]`. Its name must be written entirely in capital letters, digits and underscores (`InvalidConstantName` ({{error.InvalidConstantName}}) otherwise), and assigning to it later is an error (`ConstantReassignment` ({{error.ConstantReassignment}})). The engine reports both [before the program runs](#check) wherever they are certain.
 
 ```cuff
 constant number MAX_RETRIES = 3
@@ -160,33 +160,45 @@ print(MAX_RETRIES, API_URL)
 constant number max_users = 100   note: a constant's name must be all capitals
 ```
 
-A constant can hold any type, and none of them accepts an assignment to the constant's own name. What else is protected depends on the type. A number, a text and a boolean have nothing else to protect. A **constant list** is read-only through every name: `add`, `remove` and index assignment are all errors, and the list stays read-only when you assign it to another variable or pass it to a function. The value is copied when the constant is created, so freezing it never freezes a list that another variable already refers to. The protection is *shallow*: a list or map stored inside a constant list can still be changed.
+A constant is **read-only as a whole**. Its name cannot be given another value, and nothing in the value it holds can be changed, at any depth: the items of a list, the entries of a map, the fields of an object, and whatever those hold.
 
 ```cuff error=ConstantReassignment
 constant list PRIMES = [2, 3, 5, 7, 11]
 
-add 13 to PRIMES          note: error, a frozen list can't be added to
+add 13 to PRIMES          note: error, a constant list can't be added to
 PRIMES[1] = 0     note: also an error
 ```
 
+This belongs to the value and not to the name, so there is no way around it. A change is an error through another variable, through a parameter, in a [`with` block](#with), and in a method that changes a field of a constant object:
+
 ```cuff
-list source = [1, 2, 3]
-constant list SNAPSHOT = source   note: a frozen copy of source
-add 99 to source                       note: allowed, SNAPSHOT is still [1, 2, 3]
-print(SNAPSHOT, source)
+constant map LIMITS = {"levels": [1, 5, 10], "lives": 3}
+list levels = LIMITS["levels"]
+add 20 to levels or_else as Error e do:
+    print(e.message)
+end
 ```
 
 ```output
-[1, 2, 3] [1, 2, 3, 99]
+cannot change this list: it belongs to a constant, which is read-only under every name
 ```
 
-Nothing can be changed through the name of a **constant map or object**, at any depth: `CONFIG["key"] = ...`, `remove "key" from CONFIG`, `add 443 to CONFIG["ports"]` and `PLAYER.score = 1` are all errors. The map or object itself is not frozen: another variable that was given it can still change it, and the constant then shows that change. Copy it with `copy(CONFIG)` when you need a map that is independent of the constant.
+A constant has a **value of its own**. What a variable, a list or an object also holds is copied when the constant is created, all the way down, so the original can still change and the constant does not. In the other direction, `copy` of a constant gives an ordinary value in which everything can be changed, at any depth:
 
-```cuff error=ConstantReassignment
-constant map SETTINGS = {"volume": 5}
-
-SETTINGS["volume"] = 9    note: error, a constant map can't be changed through its name
+```cuff
+list source = [1, 2, 3]
+constant list SNAPSHOT = source
+add 99 to source                  note: allowed, SNAPSHOT stays as it is
+list mine = copy(SNAPSHOT)
+add 4 to mine
+print(source, SNAPSHOT, mine)
 ```
+
+```output
+[1, 2, 3, 99] [1, 2, 3] [1, 2, 3, 4]
+```
+
+A constant that is made from an object is therefore another object than that one. To keep a reference to an object that goes on changing, use a variable.
 
 ## Truthiness {#truthiness}
 

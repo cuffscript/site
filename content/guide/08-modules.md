@@ -58,7 +58,7 @@ Every built-in function that the engine registers, library by library. The secti
 
 ### `DLC:math` {#dlc-math}
 
-Mathematical functions on numbers. Anything that is not a finite number (the square root of a negative number, say) is reported as an error rather than returned as `inf` or `nan`, so a program never has to test for them.
+Mathematical functions on finite numbers. Anything that is not a finite number (the square root of a negative number, say) is reported as an error rather than returned as `inf` or `nan`, so a program never has to test for them.
 
 | Function | Result |
 |---|---|

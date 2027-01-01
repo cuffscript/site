@@ -359,7 +359,7 @@
       "meaning": "A constant that is changed after it was created.",
       "reserved": false,
       "catchable": true,
-      "detail": "A constant was changed, or what it holds: see [constants](language.md#33-constants) for what is protected. Declare the value without `constant` if it has to change. To change a constant list, copy it first into an ordinary list.",
+      "detail": "A constant was changed, or something that belongs to one: a list, a map or an object in it, at any depth and under any name (see [constants](language.md#33-constants)). Declare the value without `constant` if it has to change, or change a copy: `list mine = copy(NAMES)`.",
       "example": "constant number MAX = 1\nMAX = 2",
       "report": "[E4-003] Check Error at line 2, column 1\n  |\n2 | MAX = 2\n  | ^^^ cannot change constant 'MAX'"
     },
@@ -587,10 +587,10 @@
       "code": "E4-024",
       "name": "FractionalIndex",
       "category": "Runtime",
-      "meaning": "A position or range bound that is not a whole number.",
+      "meaning": "A position, or the start, end or step of a range, that is not a whole number.",
       "reserved": false,
       "catchable": true,
-      "detail": "A position or a range bound that is not a whole number. Round it first with `math_floor` or `math_round`.",
+      "detail": "A position, or the start, the end or the step of a range, that is not a whole number. Round it first with `math_floor` or `math_round`.",
       "example": "print(\"abc\"[1.5])",
       "report": "[E4-024] Runtime Error at line 1, column 13\n  |\n1 | print(\"abc\"[1.5])\n  |             ^^^ str index must be a whole number, got 1.5\n\n  hint: round it explicitly first (DLC:math's round/floor/ceil)"
     },
@@ -601,7 +601,7 @@
       "meaning": "An argument of the right type but a value the function or operator does not accept.",
       "reserved": false,
       "catchable": true,
-      "detail": "The argument has the right type, but a value the function cannot use: text that is not a number, a negative square root, an empty list where the function needs one element, and so on. An operator raises it when its result is [too large for a number](language.md#42-arithmetic). The message says which. Check the value first, or recover with `or_else`.",
+      "detail": "The argument has the right type, but a value the function cannot use: text that is not a number, a negative square root, an empty list where the function needs one element, and so on. A `loop repeat` with a step of `0` is one too. An operator raises it when its result is [too large for a number](language.md#42-arithmetic). The message says which. Check the value first, or recover with `or_else`.",
       "example": "print(to_number(\"abc\"))",
       "report": "[E4-025] Runtime Error at line 1, column 7\n  |\n1 | print(to_number(\"abc\"))\n  |       ^^^^^^^^^ to_number() could not parse \"abc\" as a number"
     },
