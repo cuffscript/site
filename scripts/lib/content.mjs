@@ -464,6 +464,7 @@ const PLACEHOLDERS = {
     "<!--@guide:article-->": (b) => b.guidePage.articleHtml,
     "<!--@home:toc-->": (b) => b.home.tocHtml,
     "<!--@home:cards-->": (b) => b.home.cardsHtml,
+    "<!--@home:year-->": () => String(new Date().getFullYear()), // src/home.ts writes the visitor's current year over it
     "<!--@errors:filters-->": (b) => b.errors.chipsHtml,
     "<!--@errors:list-->": (b) => b.errors.listHtml,
     "<!--@errors:count-->": (b) => String(b.errors.raised),
