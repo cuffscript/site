@@ -193,7 +193,7 @@ counter is not visible here
 -1
 ```
 
-Functions are the exception to the rule: every function can be called from any other function without a bridge. Functions and classes from a module are available to the whole program, and the top-level variables of a module are copied into the scope that loaded it ([Modules and libraries](#modules)).
+Functions are the exception to the rule: every function can be called from any other function without a bridge. Functions and classes from a module are available to the whole program, and the top-level variables of a module stay in the module: `global` in one of its functions names them, and the file that uses the module reads them as `module.name` ([Modules and libraries](#module-variables)).
 
 ## Pure functions {#pure}
 

@@ -177,6 +177,17 @@
       "report": "[E2-010] Syntax Error at line 2, column 8\n  |\n2 | number total = 2\n  |        ^^^^^ 'total' is already declared here\n\n  hint: give it a new value with `total = ...`, or choose another name"
     },
     {
+      "code": "E2-011",
+      "name": "AmbiguousName",
+      "category": "Syntax",
+      "meaning": "`name.member` where `name` is both a module that the file uses and a variable.",
+      "reserved": false,
+      "catchable": false,
+      "detail": "`values.size` reads the variable `size` of the module `values`, and it reads the field `size` of a variable `values`. Where a function, or the top level of a file, reads such a module and also has such a variable, it could be either, so a name can only be one of the two. Give the variable another name.",
+      "example": "use values from ./lib\nfunc show(any values) do:\n    print(values.size)\nend",
+      "report": "[E2-011] Syntax Error at line 3, column 11\n  |\n3 |     print(values.size)\n  |           ^^^^^^ 'values' is a variable here and also a module that this file uses\n\n  hint: give the variable another name"
+    },
+    {
       "code": "E3-001",
       "name": "RegexUnclosedGroup",
       "category": "Pattern",
@@ -337,7 +348,7 @@
       "meaning": "A variable that has not been declared, or is not visible here.",
       "reserved": false,
       "catchable": true,
-      "detail": "A name that was never declared, was declared later in the program, or lives in another scope. Check the spelling. Inside a function, a variable of the main program is only visible after `global name`.",
+      "detail": "A name that was never declared, was declared later in the program, or lives in another scope. Check the spelling. Inside a function, a variable of the main program is only visible after `global name`. A variable of a module is read as `module.name`, and a module sees only its own variables.",
       "example": "print(missing)",
       "report": "[E4-001] Check Error at line 1, column 7\n  |\n1 | print(missing)\n  |       ^^^^^^^ undefined variable 'missing'"
     },

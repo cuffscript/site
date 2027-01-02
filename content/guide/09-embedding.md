@@ -283,6 +283,7 @@ Every call returns an `Engine::Outcome`: `success` says whether it finished, `er
 | Field | Meaning | Default |
 |---|---|---|
 | `rootDir` | The folder that `use ... from` and `DLC:filesystem` may reach | The script's folder |
+| `scriptFile` | The file the program was read from. A module that uses it reads the program's variables; without it, the file would be run again as a module | none |
 | `maxSteps` | Loop passes plus function calls allowed before the run stops with `ExecutionStepLimit` ({{error.ExecutionStepLimit}}); `0` is unlimited | `0` |
 | `timeoutMs` | Milliseconds allowed before the run stops with `ExecutionTimeout` ({{error.ExecutionTimeout}}); `0` is unlimited | `0` |
 | `stackBudgetBytes` | The native stack the engine may use for work that nests inside it (a program's own calls use none); `0` works it out from the real stack | `0` |
@@ -337,7 +338,7 @@ after reset ok: false
 The host can reach into the program it has run:
 
 - `engine.call("name", {arguments})` calls a function that an earlier piece declared and gives its value in `Outcome::value`. The arguments are checked as a script's call is checked, and default values fill in the missing ones. An `async` function runs to its end, as `await f()` does.
-- `engine.get("name")` gives the value of a top-level variable, or nothing (it is a `std::optional<Value>`). A list, map or object is shared with the program, so a change the host makes through it is seen by the program. What belongs to a constant (`asList()->constant`) is read-only for scripts only, so a host should change a copy, made with `cuff::ordinaryCopy(value)`.
+- `engine.get("name")` gives the value of a top-level variable of the program, or nothing (it is a `std::optional<Value>`). The [variables of a module](#module-variables) are its own and are not found. A list, map or object is shared with the program, so a change the host makes through it is seen by the program. What belongs to a constant (`asList()->constant`) is read-only for scripts only, so a host should change a copy, made with `cuff::ordinaryCopy(value)`.
 - `engine.set("name", value)` assigns to a top-level variable as a script would, so its type and `constant` are respected; a name the program does not have is declared as `any`. A number that is not finite is refused ({{error.InvalidArgumentValue}}), as it is for an argument of `engine.call`.
 - `engine.addFunction("name", function)` makes a function of the host callable from scripts as `name(...)`, from the next piece that runs, for as long as the engine lasts (a `reset()` keeps it). The function receives an `Args` and returns a `Value`. `Args` checks the arguments as a library function does, so a wrong call is reported at the call, naming the function and the argument: `expectCount(n)`, `number(i)`, `str(i)`, `list(i)`, `map(i)` and `boolean(i)`; `fail("message")` ends the call with an error that a script can catch with `or_else`. A host function must not wait, and it may not call `run`, `call` or `set` on the engine that is running it.
 

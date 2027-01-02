@@ -88,7 +88,7 @@ The codes and messages are those that the run would have given. Only what fails 
 
 Nothing has run when the check finds a mistake, so no `or_else` can catch it. The exception is a module: it is checked when it is loaded, and a mistake in it is an error of the `use` statement. A program that loads modules at its top level is checked once the last of them is loaded, so what stands above that `use` has run by then.
 
-`cuffc --check` does the check and does not run the program. `cuffc --no-check` runs a program without it, and every error then comes when its line runs. [The check before a run](/reference/check/) lists everything it finds.
+`cuffc --check` does the check and does not run the program. It loads no modules, so in a program that uses some it does not report functions and classes that nothing declares. `cuffc --no-check` runs a program without it, and every error then comes when its line runs. [The check before a run](/reference/check/) lists everything it finds.
 
 ### Errors in other files {#error-files}
 

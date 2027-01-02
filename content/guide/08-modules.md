@@ -5,7 +5,7 @@ summary: "Splitting a program into files, and the {{engine.dlcCount}} built-in l
 
 ## Splitting a program into files {#modules}
 
-A long program is easier to read when it is split into files. `use name from ./folder` loads the file `./folder/name.cuff` and makes what it defines available to your program. In this IDE you can try it by adding file tabs named, for example, `lib/greetings.cuff` and `main.cuff`. A `use` statement must be written on a single line.
+A long program is easier to read when it is split into files. `use name from ./folder` loads the file `./folder/name.cuff` and runs it once. Its functions and classes can then be used by their names, and its variables are read as `name.variable`. In this IDE you can try it by adding file tabs named, for example, `lib/greetings.cuff` and `main.cuff`. A `use` statement must be written on a single line.
 
 ```cuff
 note: lib/greetings.cuff
@@ -20,7 +20,7 @@ end
 note: main.cuff
 use greetings from ./lib
 print(greet("CuffScript"))
-print(DEFAULT_GREETING)
+print(greetings.DEFAULT_GREETING)
 ```
 
 These are the rules:
@@ -28,8 +28,44 @@ These are the rules:
 - **The path.** It is relative to the folder of the script that runs, and it must stay inside that folder (or inside the folder that the host program set as the root). An absolute path, or one that escapes with `../`, raises `ModuleAccessDenied` ({{error.ModuleAccessDenied}}). A file that does not exist raises `ModuleNotFound` ({{error.ModuleNotFound}}), and a file that fails to parse raises `ModuleParseFailed` ({{error.ModuleParseFailed}}).
 - **Folder names.** Written as above, the path ends at the first space and is made of English letters, digits, `_`, `-`, `.` and `/`. A folder with any other sign in its name goes in quotes: `use greetings from "./my lib"`.
 - **It runs once.** The code of a module runs the first time it is loaded. Later `use` statements for the same module, including circular ones, do nothing.
-- **What you get.** The functions and classes of the module become available to the whole program. Its top-level variables are copied into the scope that wrote `use`, after the module has run. A function from a module follows the same rule as any other function: to read a variable that its module defined at the top level, it bridges the name with `global` first, as `greet` does above.
+- **What you get.** The functions and classes of the module become available to the whole program and are called by their names alone: `greet("Ann")`, not `greetings.greet("Ann")`. Its variables [stay in the module](#module-variables).
 - **Nesting.** Modules may load other modules, up to a depth limit (`ModuleLimitExceeded` ({{error.ModuleLimitExceeded}}) beyond it).
+
+### The variables of a module {#module-variables}
+
+The variables that a module declares at its top level are its own. Its functions reach them with `global`, whoever calls them, as `greet` does above. The file that uses the module reads them by the name of the module, a dot and their own name:
+
+```cuff
+note: price.cuff
+number rate = 10
+
+func with_tax(number price) do:
+    global rate
+    return price + price * rate / 100
+end
+
+func set_rate(number percent) do:
+    global rate
+    rate = percent
+end
+```
+
+```cuff fragment
+note: main.cuff
+use price from .
+number rate = 3
+print(with_tax(1000), price.rate, rate)   note: 1100 10 3
+set_rate(20)
+print(with_tax(1000), price.rate, rate)   note: 1200 20 3
+```
+
+- **The names do not mix.** The program's own `rate` is another variable, and two modules may each have a `rate`. A module does not see the variables of the program that loads it: give its functions what they need as arguments.
+- **Only the module changes its variables.** `price.rate = 20`, and `add` or `remove` at a place that starts like this, are a syntax error ({{error.InvalidAssignmentTarget}}). A module that wants a variable to be changed has a function for it, as `set_rate` above. A list, a map or an object is shared as everywhere else.
+- **The name belongs to the file that wrote `use`,** to all of it: its functions read `price.rate` without `global`, and the default of a field may read it too. Another file that wants to read the module has a `use` of its own. A [`pure`](#pure) function cannot read a variable of a module ({{error.PureFunctionGlobalAccess}}).
+- **A name means one thing.** In one function, or at the top level of a file, `price` is either the module that is read as `price.rate` or a variable. Both together are a syntax error ({{error.AmbiguousName}}): give the variable another name. In a [`with` block](#with) a member of the object comes first.
+- **The file of the program can be used too.** With `cuffc`, `use main from .` in a module lets it read `main.score`, and the program is not run a second time. In this IDE the program has no file that the engine knows of, so there it would be run again as a module.
+
+Before version 9.0.0 these variables were copied into the program that wrote `use`. In an older program, write `price.rate` where it reads `rate` of the module `price`.
 
 ## Built-in libraries (DLC) {#dlc}
 

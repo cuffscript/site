@@ -25,6 +25,7 @@ summary: Common mistakes, known limitations, related links
 | `number x = input()` | `input()` always returns a `str`, and a variable keeps its declared type. | Convert it with `to_number(input())`. |
 | Storing a value of another type in a variable (`number n = 1`, then `n = "one"`) | A variable keeps the type it was declared with. | Declare it `any` when it has to hold different types. |
 | Declaring a name twice in one function | A name is declared once; the second declaration is a syntax error. | Assign to the first variable: `total = 2`. |
+| Reading a variable of a module by its name alone | A module's variables stay in the module. | Write the name of the module in front: `price.rate`. ([The variables of a module](#module-variables)) |
 | `func f(a)` with a parameter that has no type | Every parameter has a type. | Write `func f(any a)`. |
 | Opening a block and forgetting `end` | Every block (`if`, `loop`, `func`, `class`, `with`, ...) needs one `end` per opener. | Use the indentation to check that each block is closed exactly once. |
 | A variable or function named `each`, `class`, `with`, ... | Reserved words can't be names. | Rename it, for example `each_`. ([Names and reserved words](#names)) |
