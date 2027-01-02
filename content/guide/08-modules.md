@@ -27,7 +27,7 @@ These are the rules:
 
 - **The path.** It is relative to the folder of the script that runs, and it must stay inside that folder (or inside the folder that the host program set as the root). An absolute path, or one that escapes with `../`, raises `ModuleAccessDenied` ({{error.ModuleAccessDenied}}). A file that does not exist raises `ModuleNotFound` ({{error.ModuleNotFound}}), and a file that fails to parse raises `ModuleParseFailed` ({{error.ModuleParseFailed}}).
 - **Folder names.** Written as above, the path ends at the first space and is made of English letters, digits, `_`, `-`, `.` and `/`. A folder with any other sign in its name goes in quotes: `use greetings from "./my lib"`.
-- **It runs once.** The code of a module runs the first time it is loaded. Later `use` statements for the same module, including circular ones, do nothing.
+- **It runs once.** The code of a module runs the first time it is loaded. Later `use` statements for the same module, including circular ones, do nothing. A module that ended with an error [has not been loaded](#module-failure), and the next `use` runs it again.
 - **What you get.** The functions and classes of the module become available to the whole program and are called by their names alone: `greet("Ann")`, not `greetings.greet("Ann")`. Its variables [stay in the module](#module-variables).
 - **Nesting.** Modules may load other modules, up to a depth limit (`ModuleLimitExceeded` ({{error.ModuleLimitExceeded}}) beyond it).
 
@@ -63,9 +63,21 @@ print(with_tax(1000), price.rate, rate)   note: 1200 20 3
 - **Only the module changes its variables.** `price.rate = 20`, and `add` or `remove` at a place that starts like this, are a syntax error ({{error.InvalidAssignmentTarget}}). A module that wants a variable to be changed has a function for it, as `set_rate` above. A list, a map or an object is shared as everywhere else.
 - **The name belongs to the file that wrote `use`,** to all of it: its functions read `price.rate` without `global`, and the default of a field may read it too. Another file that wants to read the module has a `use` of its own. A [`pure`](#pure) function cannot read a variable of a module ({{error.PureFunctionGlobalAccess}}).
 - **A name means one thing.** In one function, or at the top level of a file, `price` is either the module that is read as `price.rate` or a variable. Both together are a syntax error ({{error.AmbiguousName}}): give the variable another name. In a [`with` block](#with) a member of the object comes first.
-- **The file of the program can be used too.** With `cuffc`, `use main from .` in a module lets it read `main.score`, and the program is not run a second time. In this IDE the program has no file that the engine knows of, so there it would be run again as a module.
+- **The file of the program can be used too.** `use main from .` in a module lets it read `main.score`, and the program is not run a second time.
 
 Before version 9.0.0 these variables were copied into the program that wrote `use`. In an older program, write `price.rate` where it reads `rate` of the module `price`.
+
+### When a module fails {#module-failure}
+
+An error in a module while it is loaded can be caught with `or_else` like any other, so a program can go on with a second file when the first one fails:
+
+```cuff fragment
+use shapes from ./lib or_else do:
+    use shapes from ./spare
+end
+```
+
+A module that ends with an error has not been loaded, and a later `use` of the same file runs it again from the start. The functions and classes that it declared before it failed are in nobody's way: those of the next module, the same one or another, take the place of those of the same name. An object that was made before keeps the class that it was made of.
 
 ## Built-in libraries (DLC) {#dlc}
 
@@ -679,7 +691,7 @@ if res["ok"] do:
 end
 ```
 
-`network_request` is the general form. The method is `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, in capitals, and the headers are a map from names to texts. The headers that say how the message is carried (`Host`, `Content-Length` and their like) are the library's to write, and giving one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}). When a redirect leads to another host or port, headers such as `Authorization` and `Cookie` are not sent on. A response that is cut short, before the length the server announced, is an error and never a shorter text. A server may answer before it has read the whole request, to refuse a body that is too large (`413`) for instance, and that answer is returned like any other. Nothing is encrypted, so send a password or a token only over a network you trust. To put a text into a URL, encode it with `hash_url_encode` ([`DLC:hash`](#dlc-hash)).
+`network_request` is the general form. The method is `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`, in capitals, and the headers are a map from names to texts. The headers that say how the message is carried (`Host`, `Content-Length` and their like) are the library's to write, and giving one raises `InvalidArgumentValue` ({{error.InvalidArgumentValue}}). When a redirect leads to another host or port, headers such as `Authorization` and `Cookie` are not sent on. A response that is cut short, before the length the server announced, is an error and never a shorter text, and so is one that gives two lengths that differ. A server may answer before it has read the whole request, to refuse a body that is too large (`413`) for instance, and that answer is returned like any other. Nothing is encrypted, so send a password or a token only over a network you trust. To put a text into a URL, encode it with `hash_url_encode` ([`DLC:hash`](#dlc-hash)).
 
 ```cuff skip
 use DLC:network, DLC:json

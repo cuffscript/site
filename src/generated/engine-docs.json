@@ -733,7 +733,7 @@
       "meaning": "A class declared inside a block or a function; classes belong at the top level of a file.",
       "reserved": false,
       "catchable": true,
-      "detail": "A class was declared inside a block or a function. Move it to the top level of the file.",
+      "detail": "A class was declared inside a block or a function, or has an `or_else` behind it. Move it to the top level of the file, and leave the `or_else` out: a class is declared before the program runs, so there is nothing to catch.",
       "example": "if true do:\n    class Inner do:\n    end\nend",
       "report": "[E4-036] Runtime Error at line 2, column 5\n  |\n2 |     class Inner do:\n  |     ^^^^^ a class can only be declared at the top level of a file\n\n  hint: move the class out of the block or function that contains it"
     },

@@ -11,7 +11,7 @@ The CuffScript engine is a library, not only a command-line tool. Your own progr
 |---|---|---|---|
 | What you use | The `cuffscript-wasm` package (the engine compiled to WebAssembly) | The engine's headers, nothing to link | The `cuffc` program, run as a separate process |
 | Where it runs | Browsers and web workers; Node with a small loader | Any C++17 program | Anywhere you can start a process |
-| Run a program | `mod.cuffRun(source, scriptDir)` | `Engine::execute(...)`, or `engine.run(...)` on an `Engine` | `cuffc file.cuff`, or the source on standard input |
+| Run a program | `mod.cuffRun(source, scriptDir, scriptFile?)` | `Engine::execute(...)`, or `engine.run(...)` on an `Engine` | `cuffc file.cuff`, or the source on standard input |
 | Look for mistakes without running | `mod.cuffCheck(source)` | `Engine::check(source)` | `cuffc --check file.cuff` |
 | Output | A callback, once per printed line | `std::cout` | Standard output |
 | Errors and exit | `{ success, error, exited, exitStatus }` | `Outcome::error`, `exited`, `exitStatus` | Standard error and the exit status |
@@ -68,7 +68,7 @@ export function loadCuffScript(config = {}) {
 
 ### Running a program
 
-`mod.cuffRun(source, scriptDir)` parses and runs one whole program and returns `{ success, error, exited, exitStatus }`. `scriptDir` is a folder of the module's virtual file system, which is where `use ... from` looks for other files; pass `"/"` when the program has none. A failing program does not throw: `success` is `false` and `error` holds the finished report, with the line and a mark under the problem, ready to show. The report has no `ERROR:` prefix, so add your own if you want one. A program that called [`exit(status)`](#args-exit) is a success with `exited` set to `true` and the status in `exitStatus`.
+`mod.cuffRun(source, scriptDir, scriptFile?)` parses and runs one whole program and returns `{ success, error, exited, exitStatus }`. `scriptDir` is a folder of the module's virtual file system, which is where `use ... from` looks for other files; pass `"/"` when the program has none. `scriptFile` can be left out; it matters when [a module uses the program itself](#embedding-script-file). A failing program does not throw: `success` is `false` and `error` holds the finished report, with the line and a mark under the problem, ready to show. The report has no `ERROR:` prefix, so add your own if you want one. A program that called [`exit(status)`](#args-exit) is a success with `exited` set to `true` and the status in `exitStatus`.
 
 ```js
 import { loadCuffScript } from "./node-loader.mjs";
@@ -140,9 +140,13 @@ Hello, CuffScript!
 true
 ```
 
+### A module that uses the program {#embedding-script-file}
+
+When a module uses the entry file itself (`use main from .`), write that file into `mod.FS` too and pass its path as `scriptFile`: `mod.cuffRun(source, "/project", "/project/main.cuff")`. The module then [reads the variables of the running program](#module-variables). Without the argument, the file is run again as a module.
+
 ### The syntax tree and the bytecode
 
-`mod.cuffCheck(source)` looks a program through for mistakes that are certain, as `cuffRun` does before the program starts ([Mistakes found before the program runs](#check)), and does not run it. On failure `error` has a report for each mistake. `mod.cuffDump(source)` parses a program without running it and prints the token list and the syntax tree through your `print` callback, the same information as `cuffc --ast`. `mod.cuffBytecode(source, scriptDir)` runs a program like `cuffRun` and also prints, in order with its output, the bytecode that each piece of it is compiled into, as `cuffc --bytecode` does. All three return `{ success, error, exited, exitStatus }`, which makes them useful for editors and other tools that need to understand a program rather than only run it; this site's IDE uses the last two for **View AST** and **View bytecode**.
+`mod.cuffCheck(source)` looks a program through for mistakes that are certain, as `cuffRun` does before the program starts ([Mistakes found before the program runs](#check)), and does not run it. On failure `error` has a report for each mistake. `mod.cuffDump(source)` parses a program without running it and prints the token list and the syntax tree through your `print` callback, the same information as `cuffc --ast`. `mod.cuffBytecode(source, scriptDir, scriptFile?)` runs a program like `cuffRun` and also prints, in order with its output, the bytecode that each piece of it is compiled into, as `cuffc --bytecode` does. All three return `{ success, error, exited, exitStatus }`, which makes them useful for editors and other tools that need to understand a program rather than only run it; this site's IDE uses the last two for **View AST** and **View bytecode**.
 
 ### Formatting and the version
 

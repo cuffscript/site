@@ -42,7 +42,7 @@ Ann is at 3 after 1 step(s)
 A class is declared with `class Name do: ... end`. Its body holds field declarations and method declarations, and nothing else.
 
 - The name starts with a capital letter (`InvalidClassName` ({{error.InvalidClassName}}) otherwise).
-- A class is declared at the top level of a file, never inside a block or a function (`ClassNotTopLevel` ({{error.ClassNotTopLevel}})). A class declared in a module is visible to the whole program once the module is loaded.
+- A class is declared at the top level of a file, never inside a block or a function (`ClassNotTopLevel` ({{error.ClassNotTopLevel}})). No `or_else` can follow it, because a class is there before the program runs and nothing could be caught. A class declared in a module is visible to the whole program once the module is loaded.
 - Classes and functions share one name space: a class cannot have the name of a function, of another class, or of a built-in class, `Error` or `Task` (`ClassNameConflict` ({{error.ClassNameConflict}})).
 - Like functions, classes exist from the start of the program, so a class may be used above the place where it is written.
 

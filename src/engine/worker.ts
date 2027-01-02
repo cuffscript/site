@@ -68,7 +68,7 @@ const BLOCKED_DLCS: BlockedDlcs = webPolicy.blockedDlcs;
 const DLC_UNAVAILABLE_TAG = engineMeta.errorCodes.find((e) => e.name === "DLCFeatureUnavailable")?.code ?? "E5";
 
 // Only newer engine builds export cuffBytecode and cuffFormat.
-type BytecodeModule = CuffScriptModule & { cuffBytecode?: (source: string, scriptDir: string) => RunOutcome };
+type BytecodeModule = CuffScriptModule & { cuffBytecode?: (source: string, scriptDir: string, scriptFile: string) => RunOutcome };
 type FormatModule = { cuffFormat?: (source: string) => { success: boolean; text: string; error: string } };
 
 async function format(req: FormatRequest): Promise<void> {
@@ -94,10 +94,10 @@ async function check(req: CheckRequest): Promise<void> {
     }
 }
 
-function runBytecode(mod: CuffScriptModule, source: string, scriptDir: string): RunOutcome {
+function runBytecode(mod: CuffScriptModule, source: string, scriptDir: string, scriptFile: string): RunOutcome {
     const cuffBytecode = (mod as BytecodeModule).cuffBytecode;
     if (!cuffBytecode) return { success: false, error: "This build of the engine does not export cuffBytecode. Update the cuffscript-wasm package to a version that does.", exited: false, exitStatus: 0 };
-    return cuffBytecode.call(mod, source, scriptDir);
+    return cuffBytecode.call(mod, source, scriptDir, scriptFile);
 }
 
 function loadModule(): Promise<CuffScriptModule> {
@@ -192,8 +192,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
             req.mode === "ast"
                 ? mod.cuffDump(entryFile.content)
                 : req.mode === "bytecode"
-                  ? runBytecode(mod, entryFile.content, scriptDir)
-                  : mod.cuffRun(entryFile.content, scriptDir);
+                  ? runBytecode(mod, entryFile.content, scriptDir, entryFull)
+                  : mod.cuffRun(entryFile.content, scriptDir, entryFull);
         const elapsedMs = performance.now() - start;
 
         post({
